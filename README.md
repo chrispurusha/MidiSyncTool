@@ -70,7 +70,7 @@ instructions ship inside the `.dmg`.
 This is the fourth in a family that shares [SynthLib](https://github.com/chrispurusha/SynthLib):
 
 - **G2-Edit** — editor for the Nord G2
-- **SynthEdit** — generic multi-synth editor
+- **SynthPatchLibEdit** — generic multi-synth editor
 - **EmuUtility** — E-mu EOS sampler utility
 - **GenBridge** — bridges any CoreAudio device into a DAW
 
