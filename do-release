@@ -189,7 +189,7 @@ echo "==> clean build, universal"
 # --no-install matters just as much: do-plugin installs into /Library/Audio/Plug-Ins
 # by default, and making a .dmg is not consent to replace the plug-ins the machine
 # is currently running. Naming an output directory stops it installing too.
-if ! MST_VERSION="$VERSION_CLEAN" \
+if ! SYNTHLIB_RELEASE_BUILD=1 MST_VERSION="$VERSION_CLEAN" \
      MST_PLUGIN_OUT_DIR="$DERIVED" \
      ./do-plugin --no-install >/dev/null; then
     echo "error: the plug-in build failed - run ./do-plugin on its own for the reason" >&2

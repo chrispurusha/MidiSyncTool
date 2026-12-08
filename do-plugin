@@ -125,6 +125,8 @@ SOURCES=(
 WARNFLAGS=(-Wall -Wextra)
 
 DEFS=(-DMST_VERSION_STRING="\"$MST_VERSION\"" -DMST_AU_VERSION=$AU_VERSION)
+# A release build (do-release sets SYNTHLIB_RELEASE_BUILD) checks weekly for a newer release - SynthLib synthlibUpdate notes §2
+if [ -n "${SYNTHLIB_RELEASE_BUILD:-}" ]; then DEFS+=(-DSYNTHLIB_RELEASE_BUILD=1); fi
 
 # glfw for its HEADERS ONLY - SynthLib's key and mouse constants come from them. freetype is real: the
 # panel renders text through it, taken static so each bundle stays self-contained.

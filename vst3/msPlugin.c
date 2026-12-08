@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "synthlibUpdate.h"
 #include "synthlibPlugin.h"
 
 #include "msClock.h"
@@ -1116,6 +1117,9 @@ static void ms_sync(void * user) {
 
 static void ms_panel_frame(void * user, int pixelWidth, int pixelHeight) {
     (void)user;
+    // SynthLib synthlibUpdate notes §7 - the panel draws no SynthLib dialogs, so the system's show the answer
+    synthlib_update_use_native_dialogs();
+    synthlib_update_tick("MidiSyncTool", "chrispurusha/MidiSyncTool", MST_VERSION_STRING, SYNTHLIB_IS_RELEASE_BUILD, __DATE__ " " __TIME__);
     ms_draw_frame(pixelWidth, pixelHeight);
 }
 
