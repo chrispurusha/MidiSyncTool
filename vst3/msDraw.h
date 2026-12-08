@@ -23,7 +23,8 @@ extern "C" {
 // gives us, so the panel is the same shape at any window size.
 #define MS_CANVAS_W    (560.0)
 // notes §1
-#define MS_CANVAS_H    (830.0)
+#define MS_MENU_BAR_H  (20.0)     // the in-window menu bar, as the AllAlike plug-ins have
+#define MS_CANVAS_H    (850.0)
 
 // The trace's own geometry. MIN is what guarantees a crowded panel collides visibly instead of
 // drawing off the edge; MAX stops a short arrangement - clock-only with no source chosen and

@@ -24,6 +24,10 @@
 #include "synthlibTypes.h"
 #include "utilsGraphics.h"
 #include "contextMenu.h"
+#include "menuBar.h"
+#include "alertDialog.h"
+#include "synthlibUpdate.h"
+#include "synthlibVersion.h"
 #include "msMidi.h"
 #include "msStats.h"
 
@@ -142,6 +146,50 @@ static tRectangle row_arrow(int row, int slot) {
                             ROW_ARROW_W, ROW_H
                         }
     };
+}
+
+#ifndef MST_VERSION_STRING
+#define MST_VERSION_STRING    "0.1.0"
+#endif
+
+// ---- the menu bar ----
+static void action_check_for_updates(int index) {
+    (void)index;
+    synthlib_update_check_now();
+}
+
+static void action_about(int index) {
+    (void)index;
+    synthlib_set_app_info(MST_VERSION_STRING, __DATE__ " " __TIME__);
+    show_alert("About", synthlib_about_text("MidiSyncTool"));
+}
+
+static void open_help_menu(tCoord anchor) {
+    static tMenuItem items[3];
+
+    items[0] = (tMenuItem){"Check for Updates...", (tRgb)RGB_GREY_3, action_check_for_updates, 0, NULL, 0, 0.0, NULL};
+    items[1] = (tMenuItem){"About MidiSyncTool...", (tRgb)RGB_GREY_3, action_about, 0, NULL, 0, 0.0, NULL};
+    items[2] = (tMenuItem){NULL, (tRgb)RGB_BLACK, NULL, 0, NULL, 0, 0.0, NULL};
+    open_context_menu(anchor, items, 0, 0.0);
+}
+
+static const tMenuBarItem gMenuBar[] = {
+    {"Help", open_help_menu},
+    {NULL,   NULL          },
+};
+
+static tRectangle menu_bar_rect(void) {
+    return (tRectangle){{0.0, 0.0}, {MS_CANVAS_W, MS_MENU_BAR_H}};
+}
+
+// LAST, so they draw over everything - and the hover updates go here rather than in the click path
+// because the highlight has to follow the pointer while no button is down.
+static void draw_menu_and_dialogs(void) {
+    render_menu_bar(gMenuBar, menu_bar_rect());
+    update_menu_bar_hover(gMenuBar, menu_bar_rect());
+    update_context_menu_hover();
+    render_context_menu();
+    render_alert_dialog();
 }
 
 static bool hit(tRectangle box, double x, double y) {
@@ -476,16 +524,17 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
         return;
     }
     set_rgb_colour((tRgb){0.95, 0.95, 0.97});
-    render_text(mainArea, (tRectangle){{20.0, 18.0}, {0.0, 20.0}}, "MidiSyncTool");
+    render_text(mainArea, (tRectangle){{20.0, MS_MENU_BAR_H + 18.0}, {0.0, 20.0}}, "MidiSyncTool");
 
     if (status == NULL) {
         set_rgb_colour((tRgb)MS_CAPTION_GREY);
-        render_text(mainArea, (tRectangle){{20.0, 50.0}, {0.0, 11.0}},
+        render_text(mainArea, (tRectangle){{20.0, MS_MENU_BAR_H + 50.0}, {0.0, 11.0}},
                     "no processor connected");
+        draw_menu_and_dialogs();
         render_backend_flush();
         return;
     }
-    double y = 56.0;
+    double y = MS_MENU_BAR_H + 56.0;
 
     // ---- what the host is doing ----
     heading(20.0, y, "MASTER");
@@ -883,8 +932,7 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
 
     // LAST, so it draws over everything - and the hover update goes here rather than in the click
     // path because the highlight has to follow the pointer while no button is down.
-    update_context_menu_hover();
-    render_context_menu();
+    draw_menu_and_dialogs();
 
     render_backend_flush();
 }
@@ -907,6 +955,13 @@ static double step_value(double normalized, double stepMs) {
 
 bool ms_draw_click(double x, double y, tMsEditRequest * request) {
     request->which = eMsEditNone;
+
+    // A dialog is modal: every click is its own while it is up
+    if (alert_dialog_active()) {
+        handle_alert_dialog_mouse_down((tCoord){x, y});
+        handle_alert_dialog_click((tCoord){x, y});
+        return false;
+    }
 
     // THE MENU GETS FIRST REFUSAL, and a click anywhere while it is open belongs to it - either
     // choosing an item or dismissing it. Letting the click fall through to the rows underneath would
@@ -932,6 +987,10 @@ bool ms_draw_click(double x, double y, tMsEditRequest * request) {
             return true;
         }
         return true;    // consumed, whether it chose something or dismissed
+    }
+
+    if (handle_menu_bar_click(gMenuBar, menu_bar_rect(), (tCoord){x, y})) {
+        return false;
     }
 
     // THE BUTTON FIRST, because it is the only control outside the row block and its rect is

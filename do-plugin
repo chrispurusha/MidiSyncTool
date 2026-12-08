@@ -68,6 +68,7 @@ if [[ "$OUT_DIR" != "$DEFAULT_OUT_DIR" ]] && [[ $INSTALL -eq 1 ]]; then
 fi
 
 PLUGIN_NAME="MidiSyncTool"
+MST_VERSION="${MST_VERSION:-$(git -C "${0:a:h}" describe --tags --always --dirty 2>/dev/null | sed "s/^[Vv]//")}"   # a development build: the last tag and the commits since
 MST_VERSION="${MST_VERSION:-0.1.0}"
 
 # The Audio Unit wants the same version as a number, 0xMMMMmmbb - worked out here and passed to the
