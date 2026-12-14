@@ -54,3 +54,4 @@ Build
 - DONE 2026-09-09: msDevice, msRing and msAppStubs are gone, replaced by SynthLib/audio/device.c, SynthLib/audio/ring.c and SynthLib/plugin/pluginStubs.c; and 2026-09-11 msEditor.mm, replaced by SynthLib's shared editor window. and the same day the panel view: msView.m/gbView.m (91% alike) became SynthLib/plugin/synthlibPanelView.m, driven by a tSynthLibPanel in msPlugin.c
 - vst3/ holds the plug-in layer for BOTH formats since 2026-09-11 and is misnamed - G2-Edit renamed its own to plugin/; move it with do-plugin's list and tools/do-driver's -I in one change
 - Drift needs a long window to mean anything: tick quantisation alone moves it hundreds of ppm over a few seconds. Say so on the display rather than showing a figure that swings
+- Undo and redo (owner 2026-12-14: every app and plug-in needs them): settings changed in the app and the plug-in, through SynthLib's shared stack when built (SynthLib `TODO.md`); G2Alike's `undo.c` is the model
