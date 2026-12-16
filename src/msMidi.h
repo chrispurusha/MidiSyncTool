@@ -55,6 +55,9 @@ void ms_midi_set_listener(tMsMidiListener listener, void * user);
 // Connect to one source, or -1 for none. Disconnects whatever was connected before, so there is
 // never more than one master feeding the estimator - two would interleave into nonsense.
 bool ms_midi_listen(int index);
+// The same, from a thread that must not block - the audio thread. Only the latest request is kept,
+// and it is carried out soon on a worker; msMidi.c.md §10.
+void ms_midi_listen_later(int index);
 int ms_midi_listening(void);
 
 // THE POINT OF THIS FILE. hostTime is a mach host-clock value - AudioGetCurrentHostTime() plus

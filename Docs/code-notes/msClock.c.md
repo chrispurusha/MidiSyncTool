@@ -71,6 +71,11 @@ MILLISECONDS and therefore a changing number of quarter notes: a tempo change ha
 phase by the difference, and reapplying the whole thing every block would move it by the whole
 thing every block.
 
+APPLIED AT EVERY SETTING, ZERO INCLUDED (2026-12-16). It used to be skipped while the
+compensation was 0, which left out the lookahead L as well: with the dial at zero the whole
+clock ran L late, and turning the dial back to zero mid-run left the last advance standing,
+because nothing applied the difference. The advance is L + D, and D = 0 still leaves L.
+
 ## 8. in `ms_clock_process()`
 
 NOT WRAPPED INTO ONE TICK, and the wrap that used to be here is worth describing because

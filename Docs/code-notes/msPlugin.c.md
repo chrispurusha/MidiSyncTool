@@ -111,3 +111,11 @@ is MidiSyncTool's about it - which draw calls, and what "this editor's state" me
 EVERY FRAME AND EVERY CLICK, this editor's instance's status slot and the values the HOST believes -
 which on VST3 is the controller's copy, the one the host's own panel shows. The draw layer keeps
 both file-scope, so with two editors open whichever pushed last would otherwise speak for both.
+
+## 11. `MST_JUMP_BLOCK_FRACTION`
+
+HOW FAR THE POSITION MAY MISS ITS PREDICTION BEFORE IT IS LOGGED AS A JUMP, as a fraction of the
+block's own length in quarter notes (2026-12-16). The tolerance was 1e-6 quarter notes, which a
+tempo ramp exceeds on every block - the prediction uses this block's tempo, the host advanced at
+the last one's - and logged twenty lines of noise for one ramp. A loop wrap, a seek or a dropout
+moves the position by a block or more; a ramp moves it by a tiny fraction of one.

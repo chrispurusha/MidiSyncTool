@@ -138,17 +138,16 @@ void ms_clock_process(tMsClock * clock,
         clock->phase      = 0.0;
         clock->ticksInRun = 0;
     }
-    double blockPpq = (tempo / 60.0) * ((double)blockFrames / sampleRate);
-    double tickPpq  = 1.0 / (double)MS_PPQN;
+    double blockPpq       = (tempo / 60.0) * ((double)blockFrames / sampleRate);
+    double tickPpq        = 1.0 / (double)MS_PPQN;
 
     // notes §6
     if (restarted) {
         clock->phase          = tickPpq;
         clock->advanceApplied = 0.0;
     }
-
     // notes §7
-    if (clock->compensationMs != 0.0) {
+    {
         double advanceQn = ((clock->compensationMs + MS_LOOKAHEAD_MS) / 1000.0) * (tempo / 60.0);
         double delta     = advanceQn - clock->advanceApplied;
 

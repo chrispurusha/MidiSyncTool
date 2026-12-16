@@ -83,3 +83,15 @@ CLAMPED AT THE PRESENT, because an event stamped in the past is delivered immedi
 and several of them arrive together - the exact bunching this tool exists to remove.
 The commit-margin telemetry is what reports that the budget has been overspent; this
 only stops it turning into a burst.
+
+## 10. `ms_midi_listen_later()`
+
+THE SOURCE IS CONNECTED OFF THE AUDIO THREAD (2026-12-16). A clock-source parameter arrives
+inside a block on VST3, and connecting a source takes CoreMIDI's locks and writes the log file -
+neither belongs in process(). The request is stored, and a utility-priority GCD worker carries it
+out; a second request before the worker runs replaces the first, and only one worker is ever
+queued, so a host sweeping the parameter costs one connection, to the last value.
+
+`ms_midi_listen()` stays synchronous for the threads that may block - terminate disconnects with
+it before the estimator underneath the listener is freed - and clears any request still pending
+under the same lock, so a late worker cannot reconnect what terminate just disconnected.

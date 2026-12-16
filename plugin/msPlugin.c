@@ -92,7 +92,8 @@ enum {
     kParamCount
 };
 
-#define MST_COMPENSATE_MAX    (100.0)    // ms; well past anything a drum machine has shown
+#define MST_COMPENSATE_MAX         (100.0) // ms; well past anything a drum machine has shown
+#define MST_JUMP_BLOCK_FRACTION    (0.25)  // notes §11
 
 // notes §3
 static const tSynthLibParam gParams[kParamCount] = {
@@ -287,7 +288,7 @@ static void apply_parameter(tMsPlugin * m, int id, double normalized) {
         // A NEW SOURCE IS A NEW MEASUREMENT. Carrying a fitted rate across from a different master
         // would be a reading of neither, and the two could be tens of ppm apart.
         ms_clock_in_reset(m->clockIn);
-        ms_midi_listen(port);
+        ms_midi_listen_later(port);   // may be the audio thread: connecting takes CoreMIDI's locks
 
         if (m->status != NULL) {
             atomic_store(&m->status->haveClockSource, (port >= 0) ? 1 : 0);
@@ -832,9 +833,11 @@ static void ms_process(void * inst, const float * const * in, uint32_t numIn, fl
 
     // WHERE THE MUSICAL POSITION SHOULD HAVE GOT TO, if nothing jumped. Anything else is a loop wrap, a
     // playhead move or a tempo change taking effect - logged the moment it happens.
-    double expectedPpq = m->lastPpq + ((t->tempo / 60.0) * ((double)frames / m->sampleRate));
+    // A quarter of a block, so a tempo ramp's per-block drift is not a jump; notes §11.
+    double blockPpq    = (t->tempo / 60.0) * ((double)frames / m->sampleRate);
+    double expectedPpq = m->lastPpq + blockPpq;
     bool   jumped      = (m->lastPpq >= 0.0) && t->playing
-                         && (fabs(t->projectTimeMusic - expectedPpq) > 1.0e-6);
+                         && (fabs(t->projectTimeMusic - expectedPpq) > (MST_JUMP_BLOCK_FRACTION * blockPpq));
 
     if (jumped) {
         synthlib_log_line("JUMP  ppq %.6f -> %.6f (expected %.6f, delta %+.6f) | smp %lld | bar %.4f",

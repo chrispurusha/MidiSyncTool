@@ -20,7 +20,6 @@ Build
 
 - A REBUILD CAN NOW MOVE A SLOT UNDER A LIVE SELECTION (2026-09-08, the consequence of making the lists re-readable): the destination is held as an index, so a setup change while a clock is running can leave it pointing at a different device. The selection should follow the NAME, which means the processor re-resolving and reporting the corrected slot through data.outputParameterChanges so the host, the panel and the saved state stay in step
 - "Waiting for" should end by itself once the named port appears: the notify proc now knows when that happens, and the same name-follows-the-device mechanism as the line above is what would act on it
-- ms_midi_listen() runs on the AUDIO THREAD - apply_parameter() is called from take_parameter_changes() inside process() - so choosing a clock source does a CoreMIDI connect and a file write in a render callback. Only on a user action, but it is a block that can overrun
 - First plug-in built 2026-09-02: loads, logs ProcessContext. NOT yet run in Live - see to-test.md
 - Calibrate note-on/off latency as well as clock: send notes instead of clock and measure the audio onset the same way, so the device's note latency and its clock latency are separate data points rather than one blended figure
 - Calibration needs to GUIDE the user (pattern, audio routing, MIDI port) and check each step, not present a CALIBRATE button that silently returns a wrong number
@@ -28,7 +27,6 @@ Build
 - Loop wrap: infer the wrap sample offset rather than trusting ppq, which snaps to the loop start for one block - see findings 2026-09-02
 - A split block now carries the wrap's true sub-block offset in its own frame count; check whether that makes the inference above unnecessary at 512 frames and still needed at 256
 - msStats still reports blockFramesMin/Max per CALL, so a splitting host reads "VARIES: 8..512"; decide whether that should report the device CYCLE with the split count beside it
-- JUMP tolerance is 1e-6, too tight: a tempo ramp logs twenty lines of noise. Scale it to a fraction of a block
 - Verify compensation end to end: needs the host's own audio as a reference, so QU-24 out 29 patched back to an input
 - The harness round trip reads ~4.5 ms LONGER than Live's for the same rig; suspected capture-ring priming in mstDriver. Confirm, because compensation seeded from a harness run would over-compensate by about a block
 - The first L + D of a run is uncompensated because the grid cannot be advanced before the transport starts; consider a pre-roll if it ever matters
@@ -49,9 +47,7 @@ Build
 - Onset detection is level-biased by design; measure how much by sweeping velocity once a pattern exists, and say whether it needs correcting
 - Detector division is MST_DETECT_DIV until there is a panel; it should be derived from the pattern or chosen by the user
 - CALIBRATE button on the panel: run the note probe and seed the compensation from what it measures - the applying half exists now ("Use measured", 2026-09-03), the RUNNING half does not
-- ms_clock_set_compensation_ms is gated on compensationMs != 0.0, so with compensation off the schedule lead is never cancelled and the whole grid runs MS_LOOKAHEAD_MS late; and going from X back to 0 mid-run leaves the old advance in the phase until the next transport start
 - Audio loopback to separate the interface's A/D from the device, so the breakdown's last row can be called device latency honestly
 - DONE 2026-09-09: msDevice, msRing and msAppStubs are gone, replaced by SynthLib/audio/device.c, SynthLib/audio/ring.c and SynthLib/plugin/pluginStubs.c; and 2026-09-11 msEditor.mm, replaced by SynthLib's shared editor window. and the same day the panel view: msView.m/gbView.m (91% alike) became SynthLib/plugin/synthlibPanelView.m, driven by a tSynthLibPanel in msPlugin.c
-- vst3/ holds the plug-in layer for BOTH formats since 2026-09-11 and is misnamed - G2-Edit renamed its own to plugin/; move it with do-plugin's list and tools/do-driver's -I in one change
 - Drift needs a long window to mean anything: tick quantisation alone moves it hundreds of ppm over a few seconds. Say so on the display rather than showing a figure that swings
 - Undo and redo (owner 2026-12-14: every app and plug-in needs them): settings changed in the app and the plug-in, through SynthLib's shared stack when built (SynthLib `TODO.md`); G2Alike's `undo.c` is the model

@@ -33,9 +33,9 @@ tick.
 | piece | where | note |
 |---|---|---|
 | VST3 skeleton | `vst3/gbVst3.cpp` | two-class factory, `IPluginFactory2`, IConnectionPoint message channel, parameter plumbing with begin/perform/endEdit |
-| MIDI destination selection | `vst3/gbMidi.c/.h` | enumeration, names, slot-for-name — exactly "select the MIDI output port" |
-| Editor | `vst3/gbDraw.c` (the view and window are SynthLib's since 2026-09-11: `synthlibPanelView.m`, `synthlibPluginVst3View.mm`) | Metal view drawing through SynthLib, drop-down rows, scrolling menus |
-| Telemetry block | `vst3/gbStatus.h` | lock-free processor → editor status, which is what every readout in the concept's UI needs |
+| MIDI destination selection | `plugin/gbMidi.c/.h` | enumeration, names, slot-for-name — exactly "select the MIDI output port" |
+| Editor | `plugin/gbDraw.c` (the view and window are SynthLib's since 2026-09-11: `synthlibPanelView.m`, `synthlibPluginVst3View.mm`) | Metal view drawing through SynthLib, drop-down rows, scrolling menus |
+| Telemetry block | `plugin/gbStatus.h` | lock-free processor → editor status, which is what every readout in the concept's UI needs |
 | Latency measurement | the `measure*` machine in `gbVst3.cpp` | **the big one — see below** |
 | Harnesses | `tools/vst3check`, `tools/vst3host` | including `--audio N`, `--click X,Y`, and the poll-until-open discipline |
 | Release | `do-vst3`, `do-release` | unchanged (since 2026-09-11 `do-plugin`, building a VST3 and an Audio Unit) |
@@ -98,7 +98,7 @@ GenBridge's bridge core could be lifted into a command line tool without a rewri
 the tree is the part the VST3 interfaces make unavoidable.
 
 **Since 2026-09-11 there is no C++ of this project's own at all.** `msVst3.cpp` and `msEditor.mm` are
-gone: `vst3/msPlugin.c` describes the plug-in to SynthLib's shared wrappers (`SynthLib/plugin/`),
+gone: `plugin/msPlugin.c` describes the plug-in to SynthLib's shared wrappers (`SynthLib/plugin/`),
 which are the VST3 and the Audio Unit for all three plug-ins, and `./do-plugin` builds both formats.
 
 ## Suggested order for the first working session

@@ -15,7 +15,7 @@
 #
 # ONE SOURCE LIST, TWO WRAPPERS. Everything above the FORMAT-SPECIFIC heading is MidiSyncTool itself
 # and is compiled ONCE; below it is only what differs between a VST3 and an Audio Unit, and all of
-# that is SynthLib's. MidiSyncTool's own part of the plug-in layer is vst3/msPlugin.c.
+# that is SynthLib's. MidiSyncTool's own part of the plug-in layer is plugin/msPlugin.c.
 #
 # THE AUDIO UNIT NEEDS NO SDK. Only the VST3 half wants ~/Documents/vst3sdk (or $VST3_SDK).
 #
@@ -77,7 +77,7 @@ VERSION_CORE="${MST_VERSION%%-*}"
 VERSION_PARTS=(${(s:.:)VERSION_CORE})
 AU_VERSION=$(( (${VERSION_PARTS[1]:-0} << 16) | (${VERSION_PARTS[2]:-0} << 8) | ${VERSION_PARTS[3]:-0} ))
 
-# THESE MUST MATCH vst3/msPlugin.c - the bundle identifier especially, which the wrapper looks its own
+# THESE MUST MATCH plugin/msPlugin.c - the bundle identifier especially, which the wrapper looks its own
 # bundle up by to find the editor's view class.
 AU_TYPE="aufx"
 AU_SUBTYPE="MSyn"
@@ -114,9 +114,9 @@ SOURCES=(
     "$HERE/src/msStats.c"
     "$HERE/src/msDetect.c"
     "$HERE/src/msProbe.c"
-    "$HERE/vst3/msStatus.c"
-    "$HERE/vst3/msDraw.c"
-    "$HERE/vst3/msPlugin.c"
+    "$HERE/plugin/msStatus.c"
+    "$HERE/plugin/msDraw.c"
+    "$HERE/plugin/msPlugin.c"
 )
 
 # ------------------------------------------------------------------------------------------------
@@ -131,7 +131,7 @@ if [ -n "${SYNTHLIB_RELEASE_BUILD:-}" ]; then DEFS+=(-DSYNTHLIB_RELEASE_BUILD=1)
 
 # glfw for its HEADERS ONLY - SynthLib's key and mouse constants come from them. freetype is real: the
 # panel renders text through it, taken static so each bundle stays self-contained.
-INCLUDES=(-I"$HERE/src" -I"$HERE/vst3" -I"$SL/src" -I"$SL/audio" -I"$SL/plugin"
+INCLUDES=(-I"$HERE/src" -I"$HERE/plugin" -I"$SL/src" -I"$SL/audio" -I"$SL/plugin"
           -I"$SL/ThirdParty/glfw/include" -I"$SL/ThirdParty/freetype/include")
 
 ARCHS=(-arch arm64 -arch x86_64)

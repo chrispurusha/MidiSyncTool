@@ -3,9 +3,10 @@ MidiSyncTool TO TEST
 Finished code that is built but not yet checked against a real host.
 Confirmed -> delete the line. Check failed -> move it to todo.md.
 
+- ***COMPENSATION AT ZERO, SOURCE OFF THE AUDIO THREAD, QUIETER JUMP LOG (2026-12-16)*** - msClock notes §7: with Latency compensation at 0 the clock is no longer one lookahead (10 ms) late, and turning the dial back to 0 mid-run takes the old advance out at once. msMidi notes §10: picking a Clock source connects on a worker, not in process(). msPlugin notes §11: a tempo ramp logs no JUMP lines (mstDriver --ramp: 0, against 20 before). TO CHECK in Live: a drum machine on the clock lands on the grid at compensation 0; choosing a clock source mid-playback causes no dropout.
 - ***THE PANEL VIEW IS SYNTHLIB'S (2026-09-11)*** - msView.m is gone; the editor is SynthLib/plugin/synthlibPanelView.m drawing msDraw.c, shared with GenBridge, with MidiSyncTool's own class name (MidiSyncToolPanelView). Checked offline: pixel-identical before and after in tools/vst3host, auval passes, and clicks land - three presses on > took compensation from 0.0 to 0.3 ms, and the Mode drop-down opens. STILL TO CHECK in Live: a live resize, and GenBridge and MidiSyncTool editors open in one set at once - each must draw and respond as itself.
 - ***VST3 AND AUDIO UNIT, ON SYNTHLIB'S SHARED WRAPPERS (2026-09-11)*** - msVst3.cpp and msEditor.mm
-  are gone; vst3/msPlugin.c carries the processor's logic across unchanged and describes the plug-in
+  are gone; plugin/msPlugin.c carries the processor's logic across unchanged and describes the plug-in
   to SynthLib/plugin/, and ./do-plugin builds MidiSyncTool.vst3 and MidiSyncTool.component (aufx MSyn
   CPur). Checked offline: auval clean; both editors open (GenBridge's tools/vst3host, G2-Edit's
   tools/auhost); tools/mstDriver --realtime through IAC, three runs each against the pre-port build:

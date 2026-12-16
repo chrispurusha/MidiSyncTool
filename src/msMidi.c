@@ -8,6 +8,8 @@
 
 #include <CoreMIDI/CoreMIDI.h>
 #include <CoreAudio/HostTime.h>
+#include <dispatch/dispatch.h>
+#include <limits.h>
 #include <math.h>
 #include <pthread.h>
 #include <stdatomic.h>
@@ -297,7 +299,7 @@ static void read_proc(const MIDIPacketList * list, void * refCon, void * connRef
     }
 }
 
-bool ms_midi_listen(int index) {
+static bool listen_now(int index) {
     ensure_client();
 
     if (!gReady) {
@@ -332,6 +334,42 @@ bool ms_midi_listen(int index) {
     atomic_store(&gListeningEnd, endpoint);
     synthlib_log_line("MIDI: listening to <%d> %s", index, gSourceName[index]);
     return true;
+}
+
+// notes §10
+#define MS_LISTEN_NONE_PENDING    (INT_MIN)
+
+static pthread_mutex_t gListenLock    = PTHREAD_MUTEX_INITIALIZER;
+static _Atomic int     gListenRequest = MS_LISTEN_NONE_PENDING;
+static _Atomic bool    gListenQueued  = false;
+
+static void listen_worker(void * context) {
+    (void)context;
+    atomic_store(&gListenQueued, false);
+    pthread_mutex_lock(&gListenLock);
+    int index = atomic_exchange(&gListenRequest, MS_LISTEN_NONE_PENDING);
+
+    if (index != MS_LISTEN_NONE_PENDING) {
+        listen_now(index);
+    }
+    pthread_mutex_unlock(&gListenLock);
+}
+
+bool ms_midi_listen(int index) {
+    pthread_mutex_lock(&gListenLock);
+    atomic_store(&gListenRequest, MS_LISTEN_NONE_PENDING);   // a queued request must not undo this one
+    bool connected = listen_now(index);
+
+    pthread_mutex_unlock(&gListenLock);
+    return connected;
+}
+
+void ms_midi_listen_later(int index) {
+    atomic_store(&gListenRequest, index);
+
+    if (!atomic_exchange(&gListenQueued, true)) {
+        dispatch_async_f(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), NULL, listen_worker);
+    }
 }
 
 // notes §7
