@@ -464,6 +464,14 @@ echo "done: $DMG ($(du -h "$DMG" | cut -f1))"
 echo "contents: $VST3_NAME + $AU_NAME ($ARCHS)"
 echo "signature: ad-hoc, NOT notarized - users must clear quarantine"
 
+# The Linux half of the same release, at the same version (do-release-linux; MST_RELEASE_SKIP_LINUX=1 leaves it out)
+if [[ -z ${MST_RELEASE_SKIP_LINUX:-} ]]; then
+    echo
+    "${0:a:h}/do-release-linux" "V$VERSION_CLEAN" "$DIST"
+else
+    echo "linux: NOT built (MST_RELEASE_SKIP_LINUX was set)"
+fi
+
 if [[ -n $NEW_TAG ]]; then
     echo
     echo "$NEW_TAG does not exist yet. Once you are happy with the .dmg:"

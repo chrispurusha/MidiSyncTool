@@ -31,7 +31,12 @@
 #include "msMidi.h"
 #include "msStats.h"
 
+#if defined (__linux__)
+#include "synthlibFontLinux.h"
+#define FONT_PATH            (synthlib_linux_font_path())
+#else
 #define FONT_PATH            "/System/Library/Fonts/Supplemental/Arial.ttf"
+#endif
 #define FONT_PRELOAD_SIZE    (16.0)
 
 #define TEXT_H               (12.0)

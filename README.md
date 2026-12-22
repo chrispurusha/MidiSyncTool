@@ -53,7 +53,9 @@ it can, then measures the device's response independently so the two numbers can
 Builds a universal (arm64 + x86_64) plug-in, ad-hoc signs it, and writes a `.dmg` containing it and
 a `Read Me First.txt` to the Desktop, ready to attach to a GitHub release. It never installs over
 the copy the machine is running, and it never creates or pushes the tag — it prints the `git tag`
-commands to run once the `.dmg` has been checked.
+commands to run once the `.dmg` has been checked. It then runs `./do-release-linux` at the same version, which writes
+`MidiSyncTool-<version>-linux.tar.gz`: the VST3 for x86_64 and aarch64 Linux, experimental (`MST_RELEASE_SKIP_LINUX=1`
+leaves it out).
 
 Versions are semver git tags of the form `V<major>.<minor>.<patch>-beta.<n>`. The `.dmg` is built
 before the tag exists, so the script computes the next version from the newest tag: `beta` is the

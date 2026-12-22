@@ -20,7 +20,11 @@
 // notes §1
 
 #include <CoreAudio/HostTime.h>
+#if defined (__linux__)
+#include "prefs.h"
+#else
 #include <CoreFoundation/CoreFoundation.h>
+#endif
 
 #include <math.h>
 #include <stdatomic.h>
@@ -1151,6 +1155,18 @@ static void * ms_create_view(const tSynthLibPluginDesc * desc, void * inst, doub
 
 // THE MACHINE'S REMEMBERED WIDTH, the starting point for an editor a project has never opened - a VST3
 // project remembers its own on top of this. msVst3.cpp remembered nothing at all.
+#if defined (__linux__)
+static long ms_editor_width_load(void) {
+    prefs_init("MidiSyncTool");
+    return prefs_get_int("editorWidth", 0);
+}
+
+static void ms_editor_width_save(long width) {
+    prefs_init("MidiSyncTool");
+    prefs_set_int("editorWidth", width);
+}
+
+#else
 #define MST_PREFS_APP      CFSTR("com.chrispurusha.midisynctool")
 #define MST_PREFS_WIDTH    CFSTR("editorWidth")
 
@@ -1175,6 +1191,7 @@ static void ms_editor_width_save(long width) {
         CFRelease(value);
     }
 }
+#endif
 
 // ------------------------------------------------------------------------------------------------
 // The descriptor
