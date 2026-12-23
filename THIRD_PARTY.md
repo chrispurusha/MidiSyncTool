@@ -53,7 +53,7 @@ the binary — `do-release` must copy the SDK's `LICENSE.txt` into the `.dmg`.
 | Library | Why it should be absent |
 |---|---|
 | **GLFW** (zlib/libpng) | A plug-in is handed a window by its host and never creates one. GenBridge compiles it out; verify the same holds here. |
-| **libusb** (LGPL v2.1) | Used by G2-Edit to talk to a Nord G2. This project speaks CoreMIDI and CoreAudio only. |
+| **libusb** (LGPL v2.1) | Used by G2Alike to talk to a Nord G2. This project speaks CoreMIDI and CoreAudio only. |
 
 Everything else should be an Apple system framework: CoreAudio, CoreMIDI, CoreFoundation,
 Cocoa/AppKit, Metal, QuartzCore, libc++, libobjc, libSystem.

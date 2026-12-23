@@ -8,7 +8,7 @@ Confirmed -> delete the line. Check failed -> move it to todo.md.
 - ***VST3 AND AUDIO UNIT, ON SYNTHLIB'S SHARED WRAPPERS (2026-09-11)*** - msVst3.cpp and msEditor.mm
   are gone; plugin/msPlugin.c carries the processor's logic across unchanged and describes the plug-in
   to SynthLib/plugin/, and ./do-plugin builds MidiSyncTool.vst3 and MidiSyncTool.component (aufx MSyn
-  CPur). Checked offline: auval clean; both editors open (GenBridge's tools/vst3host, G2-Edit's
+  CPur). Checked offline: auval clean; both editors open (GenBridge's tools/vst3host, G2Alike's
   tools/auhost); tools/mstDriver --realtime through IAC, three runs each against the pre-port build:
   333 ticks every time, interval RMS 0.020-0.023 ms new against 0.019-0.022 ms old, and the plug-in's
   own log shows identical loop-wrap handling. STILL TO CHECK in Live: (1) an existing set reopens with

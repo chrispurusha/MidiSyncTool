@@ -134,7 +134,7 @@ output was already half wrong before the clock input made it plainly so.
 THESE HAVE TO BE VST3 PARAMETERS, not environment variables. A host launched from the Dock
 inherits no shell, so every MST_* variable this was developed against is empty inside Live -
 the clock had no destination and generated nothing while every other figure on this panel read
-perfectly. The same trap is recorded against $G2_VST3_PATCH in G2-Edit's plug-in notes.
+perfectly. The same trap is recorded against $G2_VST3_PATCH in G2Alike's plug-in notes.
 
 ## 14. in `ms_draw_frame()`
 

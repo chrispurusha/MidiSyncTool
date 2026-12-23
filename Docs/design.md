@@ -22,7 +22,7 @@ the precision.
 **GenBridge cannot do this today.** `gb_midi_send()` → `synthlib_midi_send_to()` builds its packet
 with timestamp **0**, meaning "now". That is right for a note or a CC and wrong for this. The fix is a
 timestamped variant of the SynthLib send primitive — small, and it belongs down there rather than
-here, because G2-Edit's own todo already carries "MIDI events are applied at block granularity, not
+here, because G2Alike's own todo already carries "MIDI events are applied at block granularity, not
 sample-accurate" as a defect.
 
 Conversion is `AudioConvertNanosToHostTime()` on `ProcessContext.systemTime` plus the offset to each
@@ -53,7 +53,7 @@ to "a known sequence", not writing.
 1. **Host tempo and position.** `ProcessContext` via `data.processContext`. **Trap:** VST3 3.7 added
    `IProcessContextRequirements`, and a host is entitled to give you nothing unless you implement it
    and declare what you need (`kNeedTempo | kNeedProjectTimeMusic | kNeedTransportState |
-   kNeedSystemTime`). This is the same shape as the `IPluginFactory2` trap G2-Edit hit — a plug-in
+   kNeedSystemTime`). This is the same shape as the `IPluginFactory2` trap G2Alike hit — a plug-in
    that looks correct and is silently starved by the host. Implement it from the first commit.
 2. **Tick scheduling** — the arithmetic above, and the decision of how far ahead to schedule.
 3. **A phase/rate estimator.** The concept asks for PLL-like behaviour. GenBridge's `drift.c` is a PI
@@ -87,7 +87,7 @@ to "a known sequence", not writing.
 2. **Clock while the transport is stopped** — always, never, or a setting?
 3. **Monitor-only mode's reference:** an incoming MIDI clock on a chosen source, or the host, or
    either? This decides whether MIDI input goes in phase 1 or later.
-4. **Where the timestamped-send primitive lives** — SynthLib (all four projects benefit, G2-Edit has a
+4. **Where the timestamped-send primitive lives** — SynthLib (all four projects benefit, G2Alike has a
    standing todo for it) or local to this project until it settles.
 
 ## House rule: C, with C++ only where VST3 forces it
