@@ -1,0 +1,3 @@
+# What ChrisPurushaInstaller offers from this repository: app or plugin|name|group|what it is.
+# Read from the main branch and at each release; see Docs/adding-products.md in that repository.
+plugin|MidiSyncTool|Studio tools|Sends, measures and corrects MIDI clock. Beta.
