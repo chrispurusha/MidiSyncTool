@@ -2,6 +2,9 @@
 
 A VST3 plug-in for generating, measuring and correcting MIDI clock and hardware timing.
 
+**The easiest way to install it is with [ChrisPurushaInstaller](https://github.com/chrispurusha/ChrisPurushaInstaller)**, for macOS. That also keeps it up to date, and can remove it.
+Every download, the Linux version included, is on the [releases page](https://github.com/chrispurusha/MidiSyncTool/releases).
+
 It takes the **host's** musical timing as the reference rather than an externally generated MIDI
 clock, schedules a clean clock of its own to a chosen MIDI output, and measures what the hardware
 at the other end actually does with it — latency, jitter and drift — by listening to the audio
