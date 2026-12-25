@@ -41,8 +41,7 @@ HOW FAR IT HAS BEEN TRIED
 The ARM build has been run in a virtual machine. The Intel and AMD build is made
 from the same source but has not been run yet. It
 opens in REAPER, and its clock has been timed through ALSA's loopback; it has not
-been tried with a real instrument on Linux. Check for Updates does not work on
-Linux yet.
+been tried with a real instrument on Linux.
 
 LICENCES
 
