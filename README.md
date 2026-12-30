@@ -84,6 +84,10 @@ plumbing, MIDI port selection, lock-free telemetry to the editor, and a hardware
 measurement that emits MIDI and detects the returning audio onset. See `Docs/design.md` for what
 lifts directly and what has to be written.
 
+## Support
+
+If this is useful to you, you can [buy me a coffee](https://www.buymeacoffee.com/chrispurusha).
+
 ## Licence
 
 GPLv3 — see [`LICENSE`](LICENSE). Third-party components and their redistribution obligations are
