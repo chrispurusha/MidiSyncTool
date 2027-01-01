@@ -55,7 +55,7 @@
 // 0xMMMMmmbb, from the same version by do-plugin, so the Audio Unit's number and the plist's cannot
 // disagree.
 #ifndef MST_AU_VERSION
-#define MST_AU_VERSION        (0x00000100)
+#define MST_AU_VERSION    (0x00000100)
 #endif
 
 // ------------------------------------------------------------------------------------------------
@@ -65,7 +65,7 @@
 // THE TWO CLASS IDS msVst3.cpp DECLARED AS FUIDs, written out as the bytes they always were -
 // FUID(0x7A1E5C40, ...) is 7A 1E 5C 40 ... on every platform but Windows, checked against the SDK.
 // THESE MAY NEVER CHANGE: a set saved against them would reopen with an empty slot.
-static const uint8_t gProcessorUid[16] = {
+static const uint8_t gProcessorUid[16]  = {
     0x7A, 0x1E, 0x5C, 0x40, 0x9B, 0x2D, 0x4F, 0x13, 0xA6, 0xE8, 0x0C, 0x57, 0x3D, 0x91, 0xB4, 0xE2
 };
 static const uint8_t gControllerUid[16] = {
@@ -101,21 +101,31 @@ enum {
 
 // notes §3
 static const tSynthLibParam gParams[kParamCount] = {
-    { kParamMidiDest, "MIDI destination", "Port", eSynthLibUnitIndexed,
-      0.0, (double)MS_MIDI_MAX_DEST, 0.0, MS_MIDI_MAX_DEST, SYNTHLIB_MIDI_NONE,
-      SYNTHLIB_PARAM_NO_SAVE | SYNTHLIB_PARAM_LIST },
-    { kParamCompensate, "Latency compensation", "Comp", eSynthLibUnitMilliseconds,
-      0.0, MST_COMPENSATE_MAX, 0.0, 0, SYNTHLIB_MIDI_NONE,
-      SYNTHLIB_PARAM_NO_SAVE },
-    { kParamAudioSource, "Analyse channel", "Analyse", eSynthLibUnitIndexed,
-      0.0, (double)(MS_AUDIO_SOURCES - 1), 0.0, MS_AUDIO_SOURCES - 1, SYNTHLIB_MIDI_NONE,
-      SYNTHLIB_PARAM_NO_SAVE | SYNTHLIB_PARAM_LIST },
-    { kParamMode, "Mode", "Mode", eSynthLibUnitIndexed,
-      0.0, (double)(eMsModeCount - 1), 0.0, eMsModeCount - 1, SYNTHLIB_MIDI_NONE,
-      SYNTHLIB_PARAM_NO_SAVE | SYNTHLIB_PARAM_LIST },
-    { kParamClockSource, "Clock input", "Clock in", eSynthLibUnitIndexed,
-      0.0, (double)MS_MIDI_MAX_SOURCE, 0.0, MS_MIDI_MAX_SOURCE, SYNTHLIB_MIDI_NONE,
-      SYNTHLIB_PARAM_NO_SAVE | SYNTHLIB_PARAM_LIST },
+    {
+        kParamMidiDest, "MIDI destination", "Port", eSynthLibUnitIndexed,
+        0.0, (double)MS_MIDI_MAX_DEST, 0.0, MS_MIDI_MAX_DEST, SYNTHLIB_MIDI_NONE,
+        SYNTHLIB_PARAM_NO_SAVE | SYNTHLIB_PARAM_LIST
+    },
+    {
+        kParamCompensate, "Latency compensation", "Comp", eSynthLibUnitMilliseconds,
+        0.0, MST_COMPENSATE_MAX, 0.0, 0, SYNTHLIB_MIDI_NONE,
+        SYNTHLIB_PARAM_NO_SAVE
+    },
+    {
+        kParamAudioSource, "Analyse channel", "Analyse", eSynthLibUnitIndexed,
+        0.0, (double)(MS_AUDIO_SOURCES - 1), 0.0, MS_AUDIO_SOURCES - 1, SYNTHLIB_MIDI_NONE,
+        SYNTHLIB_PARAM_NO_SAVE | SYNTHLIB_PARAM_LIST
+    },
+    {
+        kParamMode, "Mode", "Mode", eSynthLibUnitIndexed,
+        0.0, (double)(eMsModeCount - 1), 0.0, eMsModeCount - 1, SYNTHLIB_MIDI_NONE,
+        SYNTHLIB_PARAM_NO_SAVE | SYNTHLIB_PARAM_LIST
+    },
+    {
+        kParamClockSource, "Clock input", "Clock in", eSynthLibUnitIndexed,
+        0.0, (double)MS_MIDI_MAX_SOURCE, 0.0, MS_MIDI_MAX_SOURCE, SYNTHLIB_MIDI_NONE,
+        SYNTHLIB_PARAM_NO_SAVE | SYNTHLIB_PARAM_LIST
+    },
 };
 
 // SLOT 0 IS NONE, deliberately and permanently. A plug-in that picks a destination on your behalf
@@ -142,11 +152,11 @@ static double mst_source_normalized(int slot) {
 }
 
 // notes §4
-#define MST_STATE_V1_PARAMS   (4)
-#define MST_STATE_NAME_AT     (MST_STATE_V1_PARAMS * sizeof(double))
-#define MST_STATE_SOURCE_AT   (MST_STATE_NAME_AT + MS_MIDI_NAME_LEN)
-#define MST_STATE_SNAME_AT    (MST_STATE_SOURCE_AT + sizeof(double))
-#define MST_STATE_BYTES       (MST_STATE_SNAME_AT + MS_MIDI_NAME_LEN)
+#define MST_STATE_V1_PARAMS    (4)
+#define MST_STATE_NAME_AT      (MST_STATE_V1_PARAMS * sizeof(double))
+#define MST_STATE_SOURCE_AT    (MST_STATE_NAME_AT + MS_MIDI_NAME_LEN)
+#define MST_STATE_SNAME_AT     (MST_STATE_SOURCE_AT + sizeof(double))
+#define MST_STATE_BYTES        (MST_STATE_SNAME_AT + MS_MIDI_NAME_LEN)
 
 // ------------------------------------------------------------------------------------------------
 // The instance
@@ -155,45 +165,45 @@ static double mst_source_normalized(int slot) {
 typedef struct {
     const tSynthLibPluginDesc * desc;
 
-    double          sampleRate;
-    uint32_t        maxBlock;
-    uint64_t        blocksSeen;
-    uint32_t        lastState;
-    double          lastTempo;
-    double          lastLogged;
+    double                      sampleRate;
+    uint32_t                    maxBlock;
+    uint64_t                    blocksSeen;
+    uint32_t                    lastState;
+    double                      lastTempo;
+    double                      lastLogged;
 
-    tMsClock        clock;
-    tMsStats *      stats;
-    tMsDetect *     detect;
-    tMsProbe        probe;
-    uint64_t        lastGraphHits;
+    tMsClock                    clock;
+    tMsStats *                  stats;
+    tMsDetect *                 detect;
+    tMsProbe                    probe;
+    uint64_t                    lastGraphHits;
 
     // WHAT THE PARAMETERS ARE SET TO, for getParam() and the saved state.
-    _Atomic double  params[kParamCount];
-    tMsMode         mode;
-    tMsClockIn *    clockIn;
-    int             selectedPort;   // the port CHOSEN, before monitor mode gates it
-    float           sumBuffer[8192];
+    _Atomic double              params[kParamCount];
+    tMsMode                     mode;
+    tMsClockIn *                clockIn;
+    int                         selectedPort; // the port CHOSEN, before monitor mode gates it
+    float                       sumBuffer[8192];
 
     // THE STATUS SLOT, claimed at initialize() and read by the editor straight off this instance -
     // which is the whole of what the "mstSlot" message across IConnectionPoint used to be for.
-    _Atomic int     statusSlot;
-    tMsStatus *     status;
+    _Atomic int statusSlot;
+    tMsStatus * status;
 
-    double          lastPpq;
-    double          lastHostMs;
-    bool            warnedNoContext;
+    double      lastPpq;
+    double      lastHostMs;
+    bool        warnedNoContext;
 
     // ---- SPLIT BLOCKS: one device cycle handed over in more than one process() call -----------
     // See the long note in ms_process(). Audio thread only; nothing here is read from the UI.
-    uint64_t        cycleStartHostTime;   // wall clock at the first call of the current cycle
-    uint32_t        cycleFramesSoFar;     // frames already handed over within it
-    uint32_t        cycleFramesLast;      // frames the last COMPLETED cycle carried
-    uint64_t        prevCallHostTime;
-    uint32_t        observedMaxFrames;    // the host's real buffer, as measured not declared
-    bool            haveCall;
-    uint64_t        splitCalls;
-    int64_t         framesSeen;           // real frames, for the heartbeat's time axis
+    uint64_t cycleStartHostTime;          // wall clock at the first call of the current cycle
+    uint32_t cycleFramesSoFar;            // frames already handed over within it
+    uint32_t cycleFramesLast;             // frames the last COMPLETED cycle carried
+    uint64_t prevCallHostTime;
+    uint32_t observedMaxFrames;           // the host's real buffer, as measured not declared
+    bool     haveCall;
+    uint64_t splitCalls;
+    int64_t  framesSeen;                  // real frames, for the heartbeat's time axis
 } tMsPlugin;
 
 static double param_of(tMsPlugin * m, int id) {
@@ -203,8 +213,8 @@ static double param_of(tMsPlugin * m, int id) {
 // notes §5
 static void ms_suspend(tMsPlugin * m) {
     ms_stats_gap(m->stats);
-    m->clock.haveBase = false;
-    m->clock.havePrev = false;
+    m->clock.haveBase   = false;
+    m->clock.havePrev   = false;
 
     // AND THE CYCLE TRACKER, for the same reason: the next call does not continue the last one's
     // device cycle.
@@ -250,7 +260,7 @@ static void apply_parameter(tMsPlugin * m, int id, double normalized) {
 
         // WHICH SOURCE EACH MODE IMPLIES, in one place. eMsDetectOff preserves the figures and every
         // other transition clears them - see ms_detect_set_source().
-        ms_detect_set_source(m->detect, (m->mode == eMsModeMonitor)   ? eMsDetectMonitor
+        ms_detect_set_source(m->detect, (m->mode == eMsModeMonitor) ? eMsDetectMonitor
                                       : (m->mode == eMsModeClockOnly) ? eMsDetectOff
                                                                       : eMsDetectFromClock);
 
@@ -284,7 +294,7 @@ static void apply_parameter(tMsPlugin * m, int id, double normalized) {
             }
         }
         synthlib_log_line("destination parameter -> slot %d (%s)", slot,
-                    ((m->clock.destination >= 0) && (m->status != NULL)) ? m->status->destName : "none");
+                          ((m->clock.destination >= 0) && (m->status != NULL)) ? m->status->destName : "none");
     } else if (id == kParamClockSource) {
         int slot = mst_source_slot(normalized);
         int port = ((slot >= 1) && ((slot - 1) < ms_midi_source_count())) ? (slot - 1) : -1;
@@ -327,6 +337,7 @@ static void * ms_create(const tSynthLibPluginDesc * desc) {
     for (int i = 0; i < kParamCount; i++) {
         atomic_init(&m->params[i], gParams[i].defaultNormalized);
     }
+
     ms_clock_init(&m->clock);
     ms_probe_init(&m->probe);
     return m;
@@ -342,14 +353,14 @@ static void ms_initialize(void * inst) {
     synthlib_log_line("initialize - MidiSyncTool %s", MST_VERSION_STRING);
 
     atomic_store(&m->statusSlot, ms_status_claim());
-    m->status = ms_status(atomic_load(&m->statusSlot));
+    m->status       = ms_status(atomic_load(&m->statusSlot));
     ms_clock_init(&m->clock);
 
     // Created here rather than at construction so a host that instantiates and discards without
     // initialising costs nothing.
-    m->stats   = ms_stats_create();
-    m->detect  = ms_detect_create();
-    m->clockIn = ms_clock_in_create();
+    m->stats        = ms_stats_create();
+    m->detect       = ms_detect_create();
+    m->clockIn      = ms_clock_in_create();
 
     // THE LISTENER IS REGISTERED ONCE AND STAYS REGISTERED. What decides whether anything arrives is
     // which source is connected, not whether a callback is installed.
@@ -359,7 +370,7 @@ static void ms_initialize(void * inst) {
 
     // HOW FAR APART THE CALIBRATION HITS ARE, in clock ticks: 24 for a hit on every quarter note, 6 for
     // sixteenths, 96 for one a bar. An environment variable, like the others below, for a headless run.
-    const char * division = getenv("MST_DETECT_DIV");
+    const char * division   = getenv("MST_DETECT_DIV");
 
     if (division != NULL) {
         ms_detect_set_division(m->detect, atoi(division));
@@ -377,19 +388,18 @@ static void ms_initialize(void * inst) {
         ms_clock_set_compensation_ms(&m->clock, atof(compensate));
         synthlib_log_line("clock compensation: %.3f ms of device latency, advanced in phase", atof(compensate));
     }
-    const char * offset = getenv("MST_OFFSET_MS");
+    const char * offset     = getenv("MST_OFFSET_MS");
 
     if (offset != NULL) {
         ms_midi_set_offset_ms(atof(offset));
         synthlib_log_line("output offset: %+.3f ms (wall clock trim)", ms_midi_offset_ms());
     }
-
     // ENUMERATED HERE, not from the audio thread and not from a repaint: it takes CoreMIDI's locks.
     ms_midi_refresh();
 
     // NO DESTINATION UNTIL ONE IS CHOSEN. MST_MIDI_DEST names one for development, so the driver and a
     // Live session can both be pointed at something without touching the panel.
-    const char * wanted = getenv("MST_MIDI_DEST");
+    const char * wanted     = getenv("MST_MIDI_DEST");
 
     if (wanted != NULL) {
         set_selected_port(m, ms_midi_index_for_name(wanted));
@@ -406,13 +416,12 @@ static void ms_initialize(void * inst) {
             atomic_store(&m->status->haveDestination, 1);
         }
     }
-
     // THE NOTE PROBE, armed from the environment. MST_PROBE=note[,velocity[,channel]] - the note number
     // matters more than anything else here, because it selects which pad is being measured.
-    const char * probeSpec = getenv("MST_PROBE");
+    const char * probeSpec  = getenv("MST_PROBE");
 
     if (probeSpec != NULL) {
-        int note = 36, velocity = 100, channel = 10;
+        int          note = 36, velocity = 100, channel = 10;
 
         sscanf(probeSpec, "%d,%d,%d", &note, &velocity, &channel);
         m->probe.note     = note;
@@ -434,7 +443,7 @@ static void ms_terminate(void * inst) {
     synthlib_log_line("terminate");
     ms_status_release(atomic_load(&m->statusSlot));
     atomic_store(&m->statusSlot, -1);
-    m->status = NULL;
+    m->status       = NULL;
 
     m->clock.stats  = NULL;
     m->clock.detect = NULL;
@@ -446,11 +455,11 @@ static void ms_terminate(void * inst) {
     ms_midi_set_listener(NULL, NULL);
     ms_midi_listen(-1);
     ms_clock_in_destroy(m->clockIn);
-    m->clockIn = NULL;
+    m->clockIn      = NULL;
 
     ms_detect_destroy(m->detect);
-    m->stats  = NULL;
-    m->detect = NULL;
+    m->stats        = NULL;
+    m->detect       = NULL;
 }
 
 static void ms_prepare(void * inst, const tSynthLibSetup * setup) {
@@ -459,7 +468,7 @@ static void ms_prepare(void * inst, const tSynthLibSetup * setup) {
     m->sampleRate = setup->sampleRate;
     m->maxBlock   = setup->maxFrames;
     synthlib_log_line("setupProcessing: rate %.0f, maxBlock %d, mode %s", setup->sampleRate,
-                (int)setup->maxFrames, setup->offline ? "offline" : "realtime");
+                      (int)setup->maxFrames, setup->offline ? "offline" : "realtime");
 }
 
 static void ms_set_active(void * inst, bool active) {
@@ -495,7 +504,7 @@ static uint32_t transport_bits(const tSynthLibTransport * t) {
 }
 
 static void publish_status(tMsPlugin * m, const tSynthLibTransport * t, uint32_t frames) {
-    tMsStatus * status = m->status;
+    tMsStatus *       status = m->status;
 
     if (status == NULL) {
         return;
@@ -508,45 +517,45 @@ static void publish_status(tMsPlugin * m, const tSynthLibTransport * t, uint32_t
     ms_stats_read(m->stats, &snap);
     ms_detect_read(m->detect, &hit);
 
-    atomic_store(&status->active,  true);
+    atomic_store(&status->active, true);
     atomic_store(&status->hostBpm, t->tempoValid ? t->tempo : 0.0);
     atomic_store(&status->playing, t->playing ? 1 : 0);
-    atomic_store(&status->ppq,     t->projectTimeMusic);
+    atomic_store(&status->ppq, t->projectTimeMusic);
 
-    atomic_store(&status->ticksSent,              (unsigned)m->clock.ticksSent);
-    atomic_store(&status->commitMarginMeanMs,     snap.marginMeanMs);
-    atomic_store(&status->commitMarginMinMs,      snap.marginMinMs);
-    atomic_store(&status->lateTicks,              (unsigned)snap.lateTicks);
-    atomic_store(&status->blockPeriodRmsMs,       snap.blockPeriodRmsMs);
+    atomic_store(&status->ticksSent, (unsigned)m->clock.ticksSent);
+    atomic_store(&status->commitMarginMeanMs, snap.marginMeanMs);
+    atomic_store(&status->commitMarginMinMs, snap.marginMinMs);
+    atomic_store(&status->lateTicks, (unsigned)snap.lateTicks);
+    atomic_store(&status->blockPeriodRmsMs, snap.blockPeriodRmsMs);
     atomic_store(&status->blockPeriodRecentRmsMs, snap.blockPeriodRecentRmsMs);
-    atomic_store(&status->blockRecentSeconds,     snap.blockRecentSeconds);
-    atomic_store(&status->blockPeriodWorstMs,     snap.blockPeriodWorstMs);
-    atomic_store(&status->blockGaps,              (unsigned)snap.blockGaps);
-    atomic_store(&status->residualRmsMs,          ms_clock_residual_ms(&m->clock));
-    atomic_store(&status->modelResyncs,           (unsigned)m->clock.modelResyncs);
-    atomic_store(&status->driftPpm,               snap.driftPpm);
-    atomic_store(&status->driftValid,             snap.driftValid ? 1 : 0);
-    atomic_store(&status->driftSeconds,           snap.windowSeconds);
+    atomic_store(&status->blockRecentSeconds, snap.blockRecentSeconds);
+    atomic_store(&status->blockPeriodWorstMs, snap.blockPeriodWorstMs);
+    atomic_store(&status->blockGaps, (unsigned)snap.blockGaps);
+    atomic_store(&status->residualRmsMs, ms_clock_residual_ms(&m->clock));
+    atomic_store(&status->modelResyncs, (unsigned)m->clock.modelResyncs);
+    atomic_store(&status->driftPpm, snap.driftPpm);
+    atomic_store(&status->driftValid, snap.driftValid ? 1 : 0);
+    atomic_store(&status->driftSeconds, snap.windowSeconds);
 
-    atomic_store(&status->roundTripMeanMs,    hit.latencyMeanMs);
-    atomic_store(&status->roundTripMinMs,     hit.latencyMinMs);
-    atomic_store(&status->roundTripMaxMs,     hit.latencyMaxMs);
-    atomic_store(&status->roundTripJitterMs,  hit.jitterRmsMs);
+    atomic_store(&status->roundTripMeanMs, hit.latencyMeanMs);
+    atomic_store(&status->roundTripMinMs, hit.latencyMinMs);
+    atomic_store(&status->roundTripMaxMs, hit.latencyMaxMs);
+    atomic_store(&status->roundTripJitterMs, hit.jitterRmsMs);
     atomic_store(&status->roundTripPeakDevMs, hit.peakDeviationMs);
-    atomic_store(&status->hits,               (unsigned)hit.hits);
-    atomic_store(&status->missed,             (unsigned)hit.missed);
-    atomic_store(&status->spurious,           (unsigned)hit.spurious);
-    atomic_store(&status->inputPeak,          (float)hit.inputPeak);
-    atomic_store(&status->monitorPeriodMs,    hit.monitorPeriodMs);
-    atomic_store(&status->monitorBpm,         hit.monitorBpm);
-    atomic_store(&status->monitorOnsets,      (unsigned)hit.monitorOnsets);
+    atomic_store(&status->hits, (unsigned)hit.hits);
+    atomic_store(&status->missed, (unsigned)hit.missed);
+    atomic_store(&status->spurious, (unsigned)hit.spurious);
+    atomic_store(&status->inputPeak, (float)hit.inputPeak);
+    atomic_store(&status->monitorPeriodMs, hit.monitorPeriodMs);
+    atomic_store(&status->monitorBpm, hit.monitorBpm);
+    atomic_store(&status->monitorOnsets, (unsigned)hit.monitorOnsets);
 
     atomic_store(&status->scheduleLeadMs, (double)MS_LOOKAHEAD_MS);
 
     // THE HOST'S BUFFER IS THE CYCLE, NOT THE CALL. This is read by the breakdown's "Host buffer" bar,
     // so on the two calls a loop wrap produces it was publishing a FRAGMENT - 8 frames, 0.167 ms - and
     // the whole bar chart jumped every time round the loop.
-    uint32_t hostCycleFrames = (m->cycleFramesLast > 0) ? m->cycleFramesLast : frames;
+    uint32_t           hostCycleFrames = (m->cycleFramesLast > 0) ? m->cycleFramesLast : frames;
 
     atomic_store(&status->sampleRate, m->sampleRate);
     atomic_store(&status->blockFrames, (unsigned)hostCycleFrames);
@@ -554,21 +563,21 @@ static void publish_status(tMsPlugin * m, const tSynthLibTransport * t, uint32_t
                  (m->sampleRate > 0.0) ? (((double)hostCycleFrames / m->sampleRate) * 1000.0) : 0.0);
     atomic_store(&status->blockSplits, (unsigned)m->splitCalls);
     atomic_store(&status->compensationMs, m->clock.compensationMs);
-    atomic_store(&status->probeRunning,   ms_probe_running(&m->probe) ? 1 : 0);
+    atomic_store(&status->probeRunning, ms_probe_running(&m->probe) ? 1 : 0);
 
     // THE INCOMING CLOCK, read from the estimator's published snapshot. Nothing here is computed on
     // this thread - the CoreMIDI thread owns all of it and this only forwards what it last published.
     tMsClockInSnapshot in;
 
     ms_clock_in_read(m->clockIn, &in);
-    atomic_store(&status->clockInBpm,       in.bpm);
-    atomic_store(&status->clockInPeriodMs,  in.periodMs);
-    atomic_store(&status->clockInJitterMs,  in.jitterRmsMs);
+    atomic_store(&status->clockInBpm, in.bpm);
+    atomic_store(&status->clockInPeriodMs, in.periodMs);
+    atomic_store(&status->clockInJitterMs, in.jitterRmsMs);
     atomic_store(&status->clockInPeakDevMs, in.peakDevMs);
-    atomic_store(&status->clockInFitted,    (unsigned)in.fitted);
-    atomic_store(&status->clockInClocks,    (unsigned)in.clocks);
-    atomic_store(&status->clockInGaps,      (unsigned)in.gaps);
-    atomic_store(&status->clockInRunning,   in.running ? 1 : 0);
+    atomic_store(&status->clockInFitted, (unsigned)in.fitted);
+    atomic_store(&status->clockInClocks, (unsigned)in.clocks);
+    atomic_store(&status->clockInGaps, (unsigned)in.gaps);
+    atomic_store(&status->clockInRunning, in.running ? 1 : 0);
 
     // ONE POINT PER DETECTION, not one per block. The graph is of what the hardware did, so its x axis
     // is hits - a block-rate trace would be a flat line with a step in it.
@@ -592,20 +601,20 @@ static void log_heartbeat(tMsPlugin * m, const tSynthLibTransport * t, uint32_t 
     // splits, the extra calls run the heartbeat's clock fast.
     m->framesSeen += (int64_t)frames;
 
-    double nowSeconds = (double)m->framesSeen / ((m->sampleRate > 0.0) ? m->sampleRate : 48000.0);
-    bool   heartbeat  = (nowSeconds - m->lastLogged) >= 2.0;
+    double   nowSeconds       = (double)m->framesSeen / ((m->sampleRate > 0.0) ? m->sampleRate : 48000.0);
+    bool     heartbeat        = (nowSeconds - m->lastLogged) >= 2.0;
 
     if (!(transportChanged || tempoChanged || heartbeat)) {
         return;
     }
-    m->lastState  = bits;
-    m->lastTempo  = t->tempo;
-    m->lastLogged = nowSeconds;
+    m->lastState   = bits;
+    m->lastTempo   = t->tempo;
+    m->lastLogged  = nowSeconds;
 
     // EVERY VALIDITY FLAG IS PRINTED, not just the values. Which fields a host bothers to fill in is
     // the actual question here - a zero in projectTimeMusic means one thing if the valid bit is set
     // and something completely different if it is not.
-    char flags[160];
+    char     flags[160];
 
     snprintf(flags, sizeof(flags), "%s%s%s%s%s%s%s%s",
              t->playing ? "PLAYING " : "", t->recording ? "REC " : "", t->cycleActive ? "CYCLE " : "",
@@ -614,22 +623,22 @@ static void log_heartbeat(tMsPlugin * m, const tSynthLibTransport * t, uint32_t 
              t->systemTimeValid ? "sysTime " : "");
 
     synthlib_log_line("blk %-6llu n=%-5d | %.4f BPM | %d/%d | ppq %.4f bar %.4f | smp %lld cont %lld"
-                " | sysTime %lld | wall +%.2f ms | ticks %llu wraps %llu | %s",
-                (unsigned long long)m->blocksSeen, (int)frames, t->tempo,
-                (int)t->timeSigNumerator, (int)t->timeSigDenominator,
-                t->projectTimeMusic, t->barPositionMusic,
-                (long long)t->projectTimeSamples, (long long)t->continuousTimeSamples,
-                (long long)t->systemTime, wallDelta,
-                (unsigned long long)m->clock.ticksSent, (unsigned long long)m->clock.wrapsSeen, flags);
+                      " | sysTime %lld | wall +%.2f ms | ticks %llu wraps %llu | %s",
+                      (unsigned long long)m->blocksSeen, (int)frames, t->tempo,
+                      (int)t->timeSigNumerator, (int)t->timeSigDenominator,
+                      t->projectTimeMusic, t->barPositionMusic,
+                      (long long)t->projectTimeSamples, (long long)t->continuousTimeSamples,
+                      (long long)t->systemTime, wallDelta,
+                      (unsigned long long)m->clock.ticksSent, (unsigned long long)m->clock.wrapsSeen, flags);
 
     // WHETHER THE HOST IS SPLITTING, and how often. A split is not a fault and is not corrected away
     // silently: it is the host's own behaviour, and the count is the only way to know the correction
     // is firing on real ones rather than on ordinary blocks.
     if (m->splitCalls > 0) {
         synthlib_log_line("  blocks | %llu split call(s): the host handed one device cycle over in"
-                    " more than one process() call - cycle %u frames, this call %d",
-                    (unsigned long long)m->splitCalls,
-                    (m->cycleFramesLast > 0) ? m->cycleFramesLast : (unsigned)frames, (int)frames);
+                          " more than one process() call - cycle %u frames, this call %d",
+                          (unsigned long long)m->splitCalls,
+                          (m->cycleFramesLast > 0) ? m->cycleFramesLast : (unsigned)frames, (int)frames);
     }
     tMsDetectSnapshot hit;
 
@@ -640,10 +649,10 @@ static void log_heartbeat(tMsPlugin * m, const tSynthLibTransport * t, uint32_t 
         // so the only honest figures are the fitted grid and the spread about it.
         if (hit.monitorOnsets > 0) {
             synthlib_log_line("  monitor| grid %.3f ms (%.3f BPM) | jitter RMS %.3f peak dev %.3f ms"
-                        " | %llu onset(s), %llu empty slot(s) | input peak %.4f",
-                        hit.monitorPeriodMs, hit.monitorBpm, hit.jitterRmsMs, hit.peakDeviationMs,
-                        (unsigned long long)hit.monitorOnsets, (unsigned long long)hit.missed,
-                        hit.inputPeak);
+                              " | %llu onset(s), %llu empty slot(s) | input peak %.4f",
+                              hit.monitorPeriodMs, hit.monitorBpm, hit.jitterRmsMs, hit.peakDeviationMs,
+                              (unsigned long long)hit.monitorOnsets, (unsigned long long)hit.missed,
+                              hit.inputPeak);
         }
     } else if (m->mode == eMsModeClockOnly) {
         // NOTHING IS BEING MEASURED, so nothing is reported. The figures still in the snapshot are the
@@ -652,12 +661,12 @@ static void log_heartbeat(tMsPlugin * m, const tSynthLibTransport * t, uint32_t 
         // ROUND TRIP, and labelled as such - it still contains the interface's A/D and the host's
         // input buffering. See the note at the top of msDetect.h.
         synthlib_log_line("  device | round trip mean %.3f last %.3f min %.3f max %.3f ms"
-                    " | jitter RMS %.3f peak dev %.3f ms | hits %llu missed %llu spurious %llu"
-                    " | input peak %.4f",
-                    hit.latencyMeanMs, hit.latencyLastMs, hit.latencyMinMs, hit.latencyMaxMs,
-                    hit.jitterRmsMs, hit.peakDeviationMs,
-                    (unsigned long long)hit.hits, (unsigned long long)hit.missed,
-                    (unsigned long long)hit.spurious, hit.inputPeak);
+                          " | jitter RMS %.3f peak dev %.3f ms | hits %llu missed %llu spurious %llu"
+                          " | input peak %.4f",
+                          hit.latencyMeanMs, hit.latencyLastMs, hit.latencyMinMs, hit.latencyMaxMs,
+                          hit.jitterRmsMs, hit.peakDeviationMs,
+                          (unsigned long long)hit.hits, (unsigned long long)hit.missed,
+                          (unsigned long long)hit.spurious, hit.inputPeak);
     }
     tMsStatsSnapshot snap;
 
@@ -670,25 +679,25 @@ static void log_heartbeat(tMsPlugin * m, const tSynthLibTransport * t, uint32_t 
         return;
     }
     synthlib_log_line("  timing | commit margin mean %+.3f min %+.3f RMS %.3f ms | late %llu/%llu"
-                " | block period RMS %.3f all-time / %.3f over %.1f s, worst %+.3f ms"
-                " | %llu gap(s) | drift %+.1f ppm | BPM host %.4f measured %.4f over %.1f s",
-                snap.marginMeanMs, snap.marginMinMs, snap.marginRmsMs,
-                (unsigned long long)snap.lateTicks, (unsigned long long)snap.ticks,
-                snap.blockPeriodRmsMs, snap.blockPeriodRecentRmsMs,
-                snap.blockRecentSeconds, snap.blockPeriodWorstMs,
-                (unsigned long long)snap.blockGaps, snap.driftPpm,
-                snap.hostBpm, snap.measuredBpm, snap.windowSeconds);
+                      " | block period RMS %.3f all-time / %.3f over %.1f s, worst %+.3f ms"
+                      " | %llu gap(s) | drift %+.1f ppm | BPM host %.4f measured %.4f over %.1f s",
+                      snap.marginMeanMs, snap.marginMinMs, snap.marginRmsMs,
+                      (unsigned long long)snap.lateTicks, (unsigned long long)snap.ticks,
+                      snap.blockPeriodRmsMs, snap.blockPeriodRecentRmsMs,
+                      snap.blockRecentSeconds, snap.blockPeriodWorstMs,
+                      (unsigned long long)snap.blockGaps, snap.driftPpm,
+                      snap.hostBpm, snap.measuredBpm, snap.windowSeconds);
 
     // THE PAIR, AND THE RESYNC COUNT, ON ONE LINE. A residual on its own says nothing: it can look
     // excellent purely because the model keeps re-anchoring. THE ALL-TIME RMS IS THE RIGHT DENOMINATOR
     // here, and deliberately not the windowed one the panel shows - see msStats.h.
     synthlib_log_line("  model  | block jitter raw %.3f ms all-time -> residual %.3f ms RMS"
-                " (%.1f %% of raw) worst %.3f ms | %llu resync(s) over %llu blocks",
-                snap.blockPeriodRmsMs, ms_clock_residual_ms(&m->clock),
-                (snap.blockPeriodRmsMs > 0.0)
+                      " (%.1f %% of raw) worst %.3f ms | %llu resync(s) over %llu blocks",
+                      snap.blockPeriodRmsMs, ms_clock_residual_ms(&m->clock),
+                      (snap.blockPeriodRmsMs > 0.0)
                     ? ((ms_clock_residual_ms(&m->clock) / snap.blockPeriodRmsMs) * 100.0) : 0.0,
-                ms_clock_residual_worst_ms(&m->clock),
-                (unsigned long long)m->clock.modelResyncs, (unsigned long long)m->clock.modelBlocks);
+                      ms_clock_residual_worst_ms(&m->clock),
+                      (unsigned long long)m->clock.modelResyncs, (unsigned long long)m->clock.modelBlocks);
 
     // THE INCOMING CLOCK, on the same heartbeat and only once there is a source. The ppm column is the
     // one worth reading: a difference in the fourth decimal place of a BPM is not otherwise legible.
@@ -698,25 +707,25 @@ static void log_heartbeat(tMsPlugin * m, const tSynthLibTransport * t, uint32_t 
 
     if (ms_midi_listening() >= 0) {
         synthlib_log_line("  clk in | %.4f BPM (%.4f ms/clock) | jitter RMS %.4f peak dev %.4f ms"
-                    " | %u fitted | %s | %llu clock(s) %llu gap(s) | vs host %+.1f ppm",
-                    in.bpm, in.periodMs, in.jitterRmsMs, in.peakDevMs, in.fitted,
-                    in.running ? "RUNNING" : "stopped",
-                    (unsigned long long)in.clocks, (unsigned long long)in.gaps,
-                    ((snap.hostBpm > 0.0) && (in.bpm > 0.0)) ? (((in.bpm / snap.hostBpm) - 1.0) * 1.0e6) : 0.0);
+                          " | %u fitted | %s | %llu clock(s) %llu gap(s) | vs host %+.1f ppm",
+                          in.bpm, in.periodMs, in.jitterRmsMs, in.peakDevMs, in.fitted,
+                          in.running ? "RUNNING" : "stopped",
+                          (unsigned long long)in.clocks, (unsigned long long)in.gaps,
+                          ((snap.hostBpm > 0.0) && (in.bpm > 0.0)) ? (((in.bpm / snap.hostBpm) - 1.0) * 1.0e6) : 0.0);
     }
 
     // THE BLOCK SIZE, reported whenever the host is not handing over a constant one. Every per-block
     // figure above assumes it is, and Live does not.
     if (snap.blockFramesMin != snap.blockFramesMax) {
         synthlib_log_line("  blocks | host block size VARIES: %u..%u frames, %llu change(s)"
-                    " over %llu blocks - per-block figures are judged against the"
-                    " previous block's duration accordingly",
-                    snap.blockFramesMin, snap.blockFramesMax,
-                    (unsigned long long)snap.blockSizeChanges, (unsigned long long)snap.blocks);
+                          " over %llu blocks - per-block figures are judged against the"
+                          " previous block's duration accordingly",
+                          snap.blockFramesMin, snap.blockFramesMax,
+                          (unsigned long long)snap.blockSizeChanges, (unsigned long long)snap.blocks);
     }
 }
 
-static void ms_process(void * inst, const float * const * in, uint32_t numIn, float ** out,
+static void ms_process(void * inst, const float *const * in, uint32_t numIn, float ** out,
                        uint32_t numOut, uint32_t frames, const tSynthLibTransport * t) {
     tMsPlugin * m = (tMsPlugin *)inst;
 
@@ -735,6 +744,7 @@ static void ms_process(void * inst, const float * const * in, uint32_t numIn, fl
             memset(out[ch], 0, (size_t)frames * sizeof(float));
         }
     }
+
     m->blocksSeen++;
 
     if (!t->valid) {
@@ -747,20 +757,19 @@ static void ms_process(void * inst, const float * const * in, uint32_t numIn, fl
         }
         return;
     }
-
     // notes §7
-    uint64_t hostNow   = AudioGetCurrentHostTime();
-    double   hostNowMs = (double)AudioConvertHostTimeToNanos(hostNow) / 1.0e6;
-    double   wallDelta = (m->lastHostMs > 0.0) ? (hostNowMs - m->lastHostMs) : 0.0;
+    uint64_t hostNow       = AudioGetCurrentHostTime();
+    double   hostNowMs     = (double)AudioConvertHostTimeToNanos(hostNow) / 1.0e6;
+    double   wallDelta     = (m->lastHostMs > 0.0) ? (hostNowMs - m->lastHostMs) : 0.0;
 
     // notes §8
     if (frames > m->observedMaxFrames) {
         m->observedMaxFrames = frames;
     }
-    uint32_t cycleFrames = (m->observedMaxFrames > 0) ? m->observedMaxFrames : m->maxBlock;
-    double   cycleMs     = ((m->sampleRate > 0.0) && (cycleFrames > 0))
+    uint32_t cycleFrames   = (m->observedMaxFrames > 0) ? m->observedMaxFrames : m->maxBlock;
+    double   cycleMs       = ((m->sampleRate > 0.0) && (cycleFrames > 0))
                            ? (((double)cycleFrames / m->sampleRate) * 1000.0) : 0.0;
-    bool     newCycle    = true;
+    bool     newCycle      = true;
 
     if (m->haveCall && (hostNow >= m->prevCallHostTime) && (cycleMs > 0.0)) {
         double sinceMs = (double)AudioConvertHostTimeToNanos(hostNow - m->prevCallHostTime) / 1.0e6;
@@ -795,7 +804,7 @@ static void ms_process(void * inst, const float * const * in, uint32_t numIn, fl
         ms_clock_reset_stats(&m->clock);
         synthlib_log_line("figures cleared from the panel");
     }
-    double tempo = t->tempoValid ? t->tempo : 0.0;
+    double   tempo         = t->tempoValid ? t->tempo : 0.0;
 
     ms_stats_block(m->stats, blockHostTime, frames, m->sampleRate, tempo, t->playing);
 
@@ -804,7 +813,6 @@ static void ms_process(void * inst, const float * const * in, uint32_t numIn, fl
     if (m->mode == eMsModeMeasure) {
         ms_probe_process(&m->probe, m->detect, frames, m->sampleRate, blockHostTime);
     }
-
     // THE CLOCK, before any logging: the ticks in this block belong to the wall time just read.
     ms_clock_process(&m->clock, t->projectTimeMusic, tempo, t->playing, t->cycleActive,
                      t->cycleStartMusic, t->cycleEndMusic, frames, m->sampleRate, blockHostTime);
@@ -829,6 +837,7 @@ static void ms_process(void * inst, const float * const * in, uint32_t numIn, fl
             for (uint32_t i = 0; i < count; i++) {
                 m->sumBuffer[i] = 0.5f * (in[0][i] + in[1][i]);
             }
+
             samples = m->sumBuffer;
         }
         ms_detect_audio(m->detect, samples, frames, m->sampleRate, blockHostTime);
@@ -845,8 +854,8 @@ static void ms_process(void * inst, const float * const * in, uint32_t numIn, fl
 
     if (jumped) {
         synthlib_log_line("JUMP  ppq %.6f -> %.6f (expected %.6f, delta %+.6f) | smp %lld | bar %.4f",
-                    m->lastPpq, t->projectTimeMusic, expectedPpq, t->projectTimeMusic - expectedPpq,
-                    (long long)t->projectTimeSamples, t->barPositionMusic);
+                          m->lastPpq, t->projectTimeMusic, expectedPpq, t->projectTimeMusic - expectedPpq,
+                          (long long)t->projectTimeSamples, t->barPositionMusic);
     }
     m->lastPpq    = t->projectTimeMusic;
     m->lastHostMs = hostNowMs;
@@ -886,7 +895,7 @@ static bool ms_param_text(const tSynthLibPluginDesc * desc, void * inst, uint32_
     } else if (id == (uint32_t)kParamCompensate) {
         snprintf(out, len, "%.1f ms", value * MST_COMPENSATE_MAX);
     } else if (id == (uint32_t)kParamMode) {
-        static const char * names[eMsModeCount] = { "generate + measure", "clock only", "monitor" };
+        static const char * names[eMsModeCount] = {"generate + measure", "clock only", "monitor"};
 
         snprintf(out, len, "%s", names[(int)ms_mode_from_normalized(value)]);
     } else if (id == (uint32_t)kParamClockSource) {
@@ -900,8 +909,8 @@ static bool ms_param_text(const tSynthLibPluginDesc * desc, void * inst, uint32_
             snprintf(out, len, "-");
         }
     } else if (id == (uint32_t)kParamAudioSource) {
-        static const char * names[MS_AUDIO_SOURCES] = { "left", "right", "left + right" };
-        int index = (int)((value * (double)(MS_AUDIO_SOURCES - 1)) + 0.5);
+        static const char * names[MS_AUDIO_SOURCES] = {"left", "right", "left + right"};
+        int                 index                   = (int)((value * (double)(MS_AUDIO_SOURCES - 1)) + 0.5);
 
         snprintf(out, len, "%s", names[(index < 0) ? 0 : ((index >= MS_AUDIO_SOURCES) ? (MS_AUDIO_SOURCES - 1) : index)]);
     } else {
@@ -916,13 +925,13 @@ static bool ms_param_text(const tSynthLibPluginDesc * desc, void * inst, uint32_
 
 // notes §9
 static size_t ms_get_state(void * inst, void * out, size_t len) {
-    tMsPlugin * m = (tMsPlugin *)inst;
+    tMsPlugin * m           = (tMsPlugin *)inst;
     uint8_t     blob[MST_STATE_BYTES];
     double      values[MST_STATE_V1_PARAMS];
     double      clockSource = param_of(m, kParamClockSource);
     char        name[MS_MIDI_NAME_LEN];
     char        sourceName[MS_MIDI_NAME_LEN];
-    int         listening = ms_midi_listening();
+    int         listening   = ms_midi_listening();
 
     if (out == NULL) {
         return MST_STATE_BYTES;
@@ -931,6 +940,7 @@ static size_t ms_get_state(void * inst, void * out, size_t len) {
     for (int i = 0; i < MST_STATE_V1_PARAMS; i++) {
         values[i] = param_of(m, i);
     }
+
     memset(name, 0, sizeof(name));
     memset(sourceName, 0, sizeof(sourceName));
 
@@ -972,7 +982,7 @@ static bool read_name(const uint8_t * data, size_t len, size_t at, char * out) {
 
     memcpy(out, data + at, take);
     out[MS_MIDI_NAME_LEN - 1] = '\0';
-    return (out[0] != '\0');
+    return out[0] != '\0';
 }
 
 // THE PROJECT MUST REMEMBER THE PORT, or every reopened set is silent until someone notices.
@@ -1096,11 +1106,16 @@ static void ms_on_edit(void * user, const tMsEditRequest * request) {
     // anything it did not recognise onto the compensation, so a control added later would silently
     // have dialled in latency instead of doing its own job.
     switch (request->which) {
-        case eMsEditMidiDest:    id = kParamMidiDest;    break;
-        case eMsEditCompensate:  id = kParamCompensate;  break;
-        case eMsEditAudioSource: id = kParamAudioSource; break;
-        case eMsEditMode:        id = kParamMode;        break;
-        case eMsEditClockSource: id = kParamClockSource; break;
+        case eMsEditMidiDest:    id = kParamMidiDest;
+            break;
+        case eMsEditCompensate:  id = kParamCompensate;
+            break;
+        case eMsEditAudioSource: id = kParamAudioSource;
+            break;
+        case eMsEditMode:        id = kParamMode;
+            break;
+        case eMsEditClockSource: id = kParamClockSource;
+            break;
         default:                 return;
     }
     synthlib_plugin_param_edited(m, id, request->normalized);
@@ -1123,7 +1138,7 @@ static void ms_sync(void * user) {
 }
 
 static void ms_panel_frame(void * user, int pixelWidth, int pixelHeight) {
-    (void)user;
+    ms_draw_set_pointed((user != NULL) && (synthlib_panel_view_pointed_at() == user));
     synthlib_update_tick("MidiSyncTool", "chrispurusha/MidiSyncTool", MST_VERSION_STRING, SYNTHLIB_IS_RELEASE_BUILD, __DATE__ " " __TIME__);
     ms_draw_frame(pixelWidth, pixelHeight);
 }
@@ -1145,6 +1160,7 @@ static const tSynthLibPanel gPanel = {
     .frame       = ms_panel_frame,
     .click       = ms_panel_click,
     .pointer     = ms_draw_set_mouse,
+    .key         = ms_draw_key,
     .menuActive  = ms_draw_menu_active,
 };
 
@@ -1156,6 +1172,7 @@ static void * ms_create_view(const tSynthLibPluginDesc * desc, void * inst, doub
 // THE MACHINE'S REMEMBERED WIDTH, the starting point for an editor a project has never opened - a VST3
 // project remembers its own on top of this. msVst3.cpp remembered nothing at all.
 #if defined (__linux__)
+
 static long ms_editor_width_load(void) {
     prefs_init("MidiSyncTool");
     return prefs_get_int("editorWidth", 0);
@@ -1199,8 +1216,8 @@ static void ms_editor_width_save(long width) {
 
 // AN EFFECT WITH AN AUDIO INPUT: the transients the hardware sends back arrive on it, and an effect
 // that declares one never meets the "no valid audio input bus" rejection an instrument-shaped one does.
-static const tSynthLibBus gInputs[1]  = { { "In", 2, false, true } };
-static const tSynthLibBus gOutputs[1] = { { "Out", 2, false, true } };
+static const tSynthLibBus        gInputs[1]  = {{"In", 2, false, true}};
+static const tSynthLibBus        gOutputs[1] = {{"Out", 2, false, true}};
 
 static const tSynthLibPluginDesc gDescriptor = {
     .name               = "MidiSyncTool",
@@ -1213,9 +1230,9 @@ static const tSynthLibPluginDesc gDescriptor = {
     .isInstrument       = false,
     .vst3SubCategory    = "Fx|NoOfflineProcess|OnlyRT|Tools",
     .inputs             = gInputs,
-    .numInputs          = 1,
+    .numInputs          =                                              1,
     .outputs            = gOutputs,
-    .numOutputs         = 1,
+    .numOutputs         =                                              1,
     .wantsMidiIn        = false,
 
     // THE WHOLE REASON THIS PLUG-IN CAN SEE ANYTHING. A VST3 host is entitled to hand over no
@@ -1241,7 +1258,7 @@ static const tSynthLibPluginDesc gDescriptor = {
     .editorWidthLoad    = ms_editor_width_load,
     .editorWidthSave    = ms_editor_width_save,
 
-    .cb = {
+    .cb                 = {
         .create        = ms_create,
         .destroy       = ms_destroy,
         .initialize    = ms_initialize,
@@ -1260,7 +1277,7 @@ static const tSynthLibPluginDesc gDescriptor = {
     }
 };
 
-static const tSynthLibPluginSet gSet = {
+static const tSynthLibPluginSet  gSet = {
     .variants = &gDescriptor,
     .count    = 1
 };

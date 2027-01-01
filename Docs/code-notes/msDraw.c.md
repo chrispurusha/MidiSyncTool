@@ -369,3 +369,9 @@ THE MODE. A drop-down now that there are three of them: cycling through on each 
 right for two states and is wrong for three, because reaching the one you want may take you
 THROUGH the one you do not - and the one in the middle stops the audio analysis while the one
 at the end stops the clock. A rig should not have to go silent on its way to another mode.
+
+## 36. Tooltips (2027-01-01)
+
+`msHelp.h` has the words, by section and label, and `tip()` says them for each thing as it is drawn. The figures say what a good one
+looks like. A rectangle is a fixed width, as one that moves with its text restarts the wait. The section is the
+heading last drawn (`gSection`). Help > Tooltips or the `?` key turns them off; kept in the prefs as `tooltips`.

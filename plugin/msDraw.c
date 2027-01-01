@@ -13,6 +13,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #include "msDraw.h"
 #include "msStatus.h"
@@ -27,6 +28,10 @@
 #include "menuBar.h"
 #include "alertDialog.h"
 #include "synthlibUpdate.h"
+#include "inputState.h"
+#include "prefs.h"
+#include "tooltip.h"
+#include "msHelp.h"
 #include "synthlibVersion.h"
 #include "msMidi.h"
 #include "msStats.h"
@@ -56,22 +61,24 @@
 // COLOUR IS NEVER THE ONLY CUE. Two greys a tier apart is a weak signal on a poor monitor and no
 // signal at all to some viewers, so every held section says so in words as well - the heading takes
 // a suffix, and a line underneath names the mode that would make it live again.
-#define MS_HELD_SUFFIX     "   -   HELD FROM THE LAST RUN"
+#define MS_HELD_SUFFIX    "   -   HELD FROM THE LAST RUN"
 
-static int       gStatusSlot = -1;
-static bool      gFontReady;
-static tCoord    gMouse;
+static int          gStatusSlot = -1;
+static bool         gFontReady;
+static tCoord       gMouse;
+static bool         gPointed;           // the pointer is over this editor, not another
+static const char * gSection    = "";   // the heading last drawn, which msHelp.h's rows go by
 
 // The host's values, pushed in before every frame.
-static double    gMidiDest;
-static double    gAudioSource;
-static double    gCompensate;
+static double       gMidiDest;
+static double       gAudioSource;
+static double       gCompensate;
 
 // What a menu selection produced, picked up by ms_draw_click() on the click that made it. The action
 // callback carries only an index, so the menu that is open has to be recorded alongside it - the
 // "keep it in your own app-local struct" arrangement contextMenu.h describes.
-static tMsEdit   gMenuFor    = eMsEditNone;
-static int       gMenuChoice = -1;
+static tMsEdit      gMenuFor    = eMsEditNone;
+static int          gMenuChoice = -1;
 
 // Labels must outlive the click that opens the menu: tMenuItem holds a const char *, it does not
 // copy. One buffer per slot, filled when the menu is built.
@@ -79,31 +86,33 @@ static int       gMenuChoice = -1;
 #define MS_MENU_LABEL    (64)
 #define MS_MENU_BG       {0.22, 0.22, 0.25}
 
-static char      gMenuLabels[MS_MENU_MAX][MS_MENU_LABEL];
-static tMenuItem gMenuItems[MS_MENU_MAX];
+static char         gMenuLabels[MS_MENU_MAX][MS_MENU_LABEL];
+static tMenuItem    gMenuItems[MS_MENU_MAX];
 
 static void ms_menu_action(int index) {
     gMenuChoice = index;
 }
 
 // notes §2
-#define ROW_X          (28.0)
-#define ROW_VALUE_X    (178.0)
-#define ROW_VALUE_W    (330.0)
-#define ROW_H          (20.0)
-#define ROW_GAP        (24.0)
-#define ROW_ARROW_W    (24.0)
-#define MS_ROWS        (5)
+#define ROW_X             (28.0)
+#define ROW_VALUE_X       (178.0)
+#define ROW_VALUE_W       (330.0)
+#define ROW_H             (20.0)
+#define ROW_GAP           (24.0)
+#define ROW_ARROW_W       (24.0)
+#define MS_ROWS           (5)
 
 // notes §3
-#define ROW_STEP_W     (186.0)
+#define ROW_STEP_W        (186.0)
 
 // notes §4
-#define MS_STEP_COARSE (1.0)
-#define MS_STEP_FINE   (0.1)
+#define MS_STEP_COARSE    (1.0)
+#define MS_STEP_FINE      (0.1)
 
-static const double gRowWidth[MS_ROWS] = {ROW_VALUE_W, ROW_VALUE_W, ROW_STEP_W, ROW_VALUE_W,
-                                          ROW_VALUE_W};
+static const double gRowWidth[MS_ROWS] = {
+    ROW_VALUE_W, ROW_VALUE_W, ROW_STEP_W, ROW_VALUE_W,
+    ROW_VALUE_W
+};
 
 static double row_w(int row) {
     return ((row < 0) || (row >= MS_ROWS)) ? ROW_VALUE_W : gRowWidth[row];
@@ -119,15 +128,15 @@ static tRectangle button_face(tRectangle box) {
 // THE "USE MEASURED" BUTTON, laid out by the frame because it sits on a row whose y follows
 // everything above it. Same arrangement as gControlTop: the frame decides where it is and what it
 // would set, the click only reads that back.
-static tRectangle gApplyBox;
-static tRectangle gClearBox;
-static bool       gClearLive = false;  // false until a frame has placed the rect
-static double     gApplyMs   = 0.0;    // what it would dial in, in milliseconds
-static bool       gApplyLive = false;  // whether there is a measurement behind it at all
+static tRectangle   gApplyBox;
+static tRectangle   gClearBox;
+static bool         gClearLive   = false; // false until a frame has placed the rect
+static double       gApplyMs     = 0.0;   // what it would dial in, in milliseconds
+static bool         gApplyLive   = false; // whether there is a measurement behind it at all
 
-static double    gMode       = 0.0; // normalised tMsMode - see ms_mode_from_normalized()
-static double    gClockSource = 0.0; // normalised MIDI SOURCE slot, 0 = none
-static double    gControlTop = 0.0; // set by the frame, since it follows the sections above it
+static double       gMode        = 0.0;   // normalised tMsMode - see ms_mode_from_normalized()
+static double       gClockSource = 0.0;   // normalised MIDI SOURCE slot, 0 = none
+static double       gControlTop  = 0.0;   // set by the frame, since it follows the sections above it
 
 static tRectangle row_value(int row) {
     return (tRectangle){{
@@ -169,12 +178,38 @@ static void action_about(int index) {
     show_alert("About", synthlib_about_text("MidiSyncTool"));
 }
 
-static void open_help_menu(tCoord anchor) {
-    static tMenuItem items[3];
+static void action_tooltips(int index) {
+    (void)index;
+    tooltip_turn(!tooltip_on());
+    prefs_set_int("tooltips", tooltip_on() ? 1 : 0);
+}
 
-    items[0] = (tMenuItem){"Check for Updates...", (tRgb)RGB_GREY_3, action_check_for_updates, 0, NULL, 0, 0.0, NULL};
-    items[1] = (tMenuItem){"About MidiSyncTool...", (tRgb)RGB_GREY_3, action_about, 0, NULL, 0, 0.0, NULL};
-    items[2] = (tMenuItem){NULL, (tRgb)RGB_BLACK, NULL, 0, NULL, 0, 0.0, NULL};
+bool ms_draw_key(void * user, int glfwKey, unsigned int codepoint, bool isRepeat) {
+    (void)user;
+    (void)glfwKey;
+
+    if (isRepeat || cmd_modifier_held() || ctrl_modifier_held() || gContextMenu.active || alert_dialog_active() || !tooltip_key(codepoint)) {
+        return false;
+    }
+    prefs_set_int("tooltips", tooltip_on() ? 1 : 0);
+    return true;
+}
+
+static void open_help_menu(tCoord anchor) {
+    static tMenuItem items[4];
+
+    items[0] = (tMenuItem){
+        tooltip_menu_label(), (tRgb)RGB_GREY_3, action_tooltips, 0, NULL, 0, 0.0, NULL
+    };
+    items[1] = (tMenuItem){
+        "Check for Updates...", (tRgb)RGB_GREY_3, action_check_for_updates, 0, NULL, 0, 0.0, NULL
+    };
+    items[2] = (tMenuItem){
+        "About MidiSyncTool...", (tRgb)RGB_GREY_3, action_about, 0, NULL, 0, 0.0, NULL
+    };
+    items[3] = (tMenuItem){
+        NULL, (tRgb)RGB_BLACK, NULL, 0, NULL, 0, 0.0, NULL
+    };
     open_context_menu(anchor, items, 0, 0.0);
 }
 
@@ -184,12 +219,20 @@ static const tMenuBarItem gMenuBar[] = {
 };
 
 static tRectangle menu_bar_rect(void) {
-    return (tRectangle){{0.0, 0.0}, {MS_CANVAS_W, MS_MENU_BAR_H}};
+    return (tRectangle){{
+                            0.0, 0.0
+                        }, {
+                            MS_CANVAS_W, MS_MENU_BAR_H
+                        }
+    };
 }
 
 // LAST, so they draw over everything - and the hover updates go here rather than in the click path
 // because the highlight has to follow the pointer while no button is down.
 static void draw_menu_and_dialogs(void) {
+    if (!gContextMenu.active && !alert_dialog_active()) {
+        tooltip_draw(MS_CANVAS_W, MS_CANVAS_H, 0.0);
+    }
     render_menu_bar(gMenuBar, menu_bar_rect());
     update_menu_bar_hover(gMenuBar, menu_bar_rect());
     update_context_menu_hover();
@@ -284,6 +327,10 @@ void ms_draw_set_mouse(double x, double y) {
     gMouse.y = y;
 }
 
+void ms_draw_set_pointed(bool pointed) {
+    gPointed = pointed;
+}
+
 bool ms_draw_menu_active(void) {
     return gContextMenu.active;
 }
@@ -306,6 +353,8 @@ static void ms_mouse_coord(tCoord * coord) {
 }
 
 void ms_draw_init(void) {
+    prefs_init("MidiSyncTool");
+    tooltip_turn(prefs_get_int("tooltips", 1) != 0);
     synthlib_host_init((tSynthLibHost){.mouseCoord = ms_mouse_coord, .pointerCaptured = NULL});
     gFontReady = preload_glyph_textures(FONT_PATH, FONT_PRELOAD_SIZE);
 }
@@ -319,7 +368,31 @@ void ms_draw_set_status_slot(int slot) {
 // number shown and the number applied are different things.
 #define MS_COMPENSATE_MAX    (100.0)
 
+// msHelp.h's words for one thing drawn, with its name over them
+static void tip(tRectangle area, const char * section, const char * name) {
+    char         text[420];
+    const char * help = tooltip_wanted(area) ? synthlib_help_find(kMsHelp, sizeof(kMsHelp) / sizeof(kMsHelp[0]), NULL, section, name) : NULL;
+
+    if (help != NULL) {
+        snprintf(text, sizeof(text), "%s\n%s", name + strspn(name, " "), help);
+        tooltip_at(area, text);
+    }
+}
+
+static void tip_row(double x, double y, double h, const char * name) {
+    tip((tRectangle){{x, y - 2.0}, {MS_CANVAS_W - 20.0 - x, h}}, gSection, name);
+}
+
+static double seconds_now(void) {
+    struct timespec ts;
+
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+
+    return (double)ts.tv_sec + ((double)ts.tv_nsec * 1e-9);
+}
+
 static void heading_at(double x, double y, const char * text, bool live) {
+    gSection = text;
     set_rgb_colour(live ? (tRgb)MS_HEADING : (tRgb)MS_HELD_CAPTION);
     render_text(mainArea, (tRectangle){{x, y}, {0.0, 13.0}}, text);
 }
@@ -336,20 +409,29 @@ static void control_row(int row, const char * name, const char * value, bool ste
     set_rgb_colour(live ? (tRgb)MS_CAPTION_GREY : (tRgb)MS_HELD_CAPTION);
     render_text(mainArea, (tRectangle){{ROW_X, box.coord.y + 5.0}, {0.0, TEXT_H}}, name);
 
-    set_rgb_colour(live ? (tRgb){0.16, 0.16, 0.18} : (tRgb){0.13, 0.13, 0.15});
+    set_rgb_colour(live ? (tRgb){0.16, 0.16, 0.18}
+                                                   : (tRgb){0.13, 0.13, 0.15});
     render_rectangle(mainArea, box);
 
     if (stepped) {
-        tRgb         arrow    = live ? (tRgb){0.30, 0.30, 0.33} : (tRgb){0.20, 0.20, 0.23};
+        tRgb         arrow    = live ? (tRgb){
+            0.30, 0.30, 0.33
+        }
+                                                                : (tRgb){
+            0.20, 0.20, 0.23
+        };
         const char * glyph[4] = {"<<", "<", ">", ">>"};
 
         for (int slot = 0; slot < 4; slot++) {
             draw_button(mainArea, button_face(row_arrow(row, slot)), glyph[slot], arrow);
         }
+
         textX = box.coord.x + (2.0 * ROW_ARROW_W) + 10.0;
     }
-    set_rgb_colour(live ? (tRgb){0.92, 0.92, 0.94} : (tRgb)MS_HELD_FIGURE);
+    set_rgb_colour(live ? (tRgb){0.92, 0.92, 0.94}
+                                                   : (tRgb)MS_HELD_FIGURE);
     render_text(mainArea, (tRectangle){{textX, box.coord.y + 5.0}, {0.0, TEXT_H}}, value);
+    tip((tRectangle){{ROW_X, box.coord.y}, {box.coord.x + box.size.w - ROW_X, box.size.h}}, gSection, name);
 }
 
 // notes §9
@@ -360,8 +442,8 @@ static void mode_row(int row, const char * name, tMsMode mode) {
     static const tRgb tint[eMsModeCount] = {
         {0.24, 0.24, 0.27}, {0.16, 0.26, 0.38}, {0.55, 0.36, 0.12}
     };
-    tRectangle box   = row_value(row);
-    int        index = (int)mode;
+    tRectangle        box                = row_value(row);
+    int               index              = (int)mode;
 
     if ((index < 0) || (index >= (int)eMsModeCount)) {
         index = 0;
@@ -375,6 +457,7 @@ static void mode_row(int row, const char * name, tMsMode mode) {
     set_rgb_colour((tRgb){0.95, 0.95, 0.97});
     render_text(mainArea, (tRectangle){{box.coord.x + 8.0, box.coord.y + 5.0}, {0.0, TEXT_H}},
                 ms_mode_label(mode));
+    tip((tRectangle){{ROW_X, box.coord.y}, {box.coord.x + box.size.w - ROW_X, box.size.h}}, gSection, name);
 }
 
 static void stat_at(double x, double y, const char * name, const char * value, bool live) {
@@ -383,6 +466,7 @@ static void stat_at(double x, double y, const char * name, const char * value, b
 
     set_rgb_colour(live ? (tRgb)MS_FIGURE_GREY : (tRgb)MS_HELD_FIGURE);
     render_text(mainArea, (tRectangle){{x + STAT_VALUE_DX, y}, {0.0, 11.0}}, value);
+    tip_row(x, y, 16.0, name);
 }
 
 static void stat(double x, double y, const char * name, const char * value) {
@@ -417,6 +501,7 @@ static void term(double x, double y, double width, const char * name,
 
     set_rgb_colour((tRgb){0.14, 0.14, 0.16});
     render_rectangle(mainArea, (tRectangle){{barX, y}, {barW, 9.0}});
+    tip_row(x, y, 15.0, name);
 
     if (known && (total > 0.0) && (ms > 0.0)) {
         double fraction = ms / total;
@@ -458,7 +543,8 @@ static void graph(double x, double y, double w, double h, tMsStatus * status, bo
     render_rectangle(mainArea, (tRectangle){{x, y + (h / 2.0)}, {w, 1.0}});
 
     // notes §11
-    set_rgb_colour(live ? (tRgb){0.35, 0.78, 0.42} : (tRgb){0.26, 0.36, 0.28});
+    set_rgb_colour(live ? (tRgb){0.35, 0.78, 0.42}
+                                                   : (tRgb){0.26, 0.36, 0.28});
 
     for (int i = 0; i < MS_STATUS_HISTORY; i++) {
         int    index     = ((write - MS_STATUS_HISTORY + i) + (2 * MS_STATUS_HISTORY)) % MS_STATUS_HISTORY;
@@ -521,6 +607,7 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
     set_render_height(pixelHeight);
 
     gGlobalGuiScale = (double)pixelWidth / MS_CANVAS_W;
+    tooltip_begin(gPointed, gMouse, seconds_now());
 
     render_backend_clear((tRgb)RGB_BACKGROUND_GREY);
 
@@ -571,7 +658,7 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
     bool    sending   = (mode != eMsModeMonitor);       // is a clock going out at all
     bool    measuring = (mode == eMsModeMeasure);       // is anything being listened for
 
-    char label[MS_MENU_LABEL];
+    char    label[MS_MENU_LABEL];
 
     if (atomic_load(&status->waitingForDevice)) {
         snprintf(label, sizeof(label), "waiting for %s", status->waitingName);
@@ -599,17 +686,23 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
     source_label(source_slot(gClockSource), label, sizeof(label));
     control_row(4, "Clock in", label, false, true);
 
-    y           = gControlTop + ((double)MS_ROWS * ROW_GAP) + 6.0;
+    y          = gControlTop + ((double)MS_ROWS * ROW_GAP) + 6.0;
 
     // notes §15
-    gClearBox  = (tRectangle){{372.0, y - 4.0}, {166.0, 18.0}};
+    gClearBox  = (tRectangle){{
+                                  372.0, y - 4.0
+                              }, {
+                                  166.0, 18.0
+                              }
+    };
     gClearLive = true;
 
     set_rgb_colour((tRgb){0.20, 0.22, 0.28});
     render_rectangle(mainArea, gClearBox);
     set_rgb_colour((tRgb){0.78, 0.82, 0.88});
     render_text(mainArea, (tRectangle){{gClearBox.coord.x + 8.0, gClearBox.coord.y + 4.0},
-                                       {0.0, 11.0}}, "Clear these figures");
+                                       {0.0, 11.0}
+                }, "Clear these figures");
 
     if (monitor) {
         // notes §16
@@ -628,14 +721,13 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
         stat(28.0, y, "Clocks sent", buffer);
         y += 16.0;
     }
-
     // notes §17
     snprintf(buffer, sizeof(buffer), "%.2f ms  (worst %.2f)",
              atomic_load(&status->commitMarginMeanMs), atomic_load(&status->commitMarginMinMs));
     stat_at(28.0, y, "Commit margin", sending ? buffer : "-  (no clock is being sent)", sending);
-    y          += 16.0;
+    y += 16.0;
 
-    unsigned late    = (unsigned)atomic_load(&status->lateTicks);
+    unsigned late          = (unsigned)atomic_load(&status->lateTicks);
 
     snprintf(buffer, sizeof(buffer), "%u", late);
     set_rgb_colour(sending ? (tRgb)MS_CAPTION_GREY : (tRgb)MS_HELD_CAPTION);
@@ -645,10 +737,11 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
                                 : (tRgb)MS_FIGURE_GREY);
     render_text(mainArea, (tRectangle){{28.0 + STAT_VALUE_DX, y}, {0.0, 11.0}},
                 sending ? buffer : "-");
-    y          += 16.0;
+    tip_row(28.0, y, 16.0, "Late clocks");
+    y += 16.0;
 
     // notes §18
-    unsigned gaps    = (unsigned)atomic_load(&status->blockGaps);
+    unsigned gaps          = (unsigned)atomic_load(&status->blockGaps);
 
     // notes §19
     double   recentSeconds = atomic_load(&status->blockRecentSeconds);
@@ -665,18 +758,17 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
                  atomic_load(&status->blockPeriodWorstMs));
     }
     stat(28.0, y, "Host block jitter", buffer);
-    y          += 16.0;
+    y += 16.0;
 
     // notes §20
-    unsigned splits  = (unsigned)atomic_load(&status->blockSplits);
+    unsigned splits        = (unsigned)atomic_load(&status->blockSplits);
 
     if (splits > 0) {
         snprintf(buffer, sizeof(buffer), "%u - one cycle in two calls, corrected", splits);
         stat(28.0, y, "  host split blocks", buffer);
         y += 16.0;
     }
-
-    unsigned resyncs = (unsigned)atomic_load(&status->modelResyncs);
+    unsigned resyncs       = (unsigned)atomic_load(&status->modelResyncs);
 
     if (resyncs > 0) {
         snprintf(buffer, sizeof(buffer), "%.3f ms RMS  (%u resync%s)",
@@ -685,15 +777,15 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
         snprintf(buffer, sizeof(buffer), "%.3f ms RMS", atomic_load(&status->residualRmsMs));
     }
     stat_at(28.0, y, "  after filtering", sending ? buffer : "-", sending);
-    y          += 26.0;
+    y += 26.0;
 
     // notes §21
-    bool     haveSource = (atomic_load(&status->haveClockSource) != 0);
-    double   inBpm      = atomic_load(&status->clockInBpm);
-    unsigned inFitted   = (unsigned)atomic_load(&status->clockInFitted);
+    bool     haveSource    = (atomic_load(&status->haveClockSource) != 0);
+    double   inBpm         = atomic_load(&status->clockInBpm);
+    unsigned inFitted      = (unsigned)atomic_load(&status->clockInFitted);
 
     heading_at(20.0, y, "CLOCK INPUT", haveSource);
-    y          += 20.0;
+    y += 20.0;
 
     if (!haveSource) {
         stat_at(28.0, y, "Incoming", "-  (no source chosen)", false);
@@ -748,15 +840,15 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
             y += 16.0;
         }
     }
-    y          += 10.0;
+    y += 10.0;
 
     // notes §24
-    unsigned hits    = (unsigned)atomic_load(&status->hits);
-    double   jitter  = atomic_load(&status->roundTripJitterMs);
-    bool     held    = (!measuring && !monitor && (hits > 0));
+    unsigned hits   = (unsigned)atomic_load(&status->hits);
+    double   jitter = atomic_load(&status->roundTripJitterMs);
+    bool     held   = (!measuring && !monitor && (hits > 0));
 
     heading_at(20.0, y, held ? "MEASURED DEVICE" MS_HELD_SUFFIX : "MEASURED DEVICE", !held);
-    y          += 20.0;
+    y += 20.0;
 
     if (held) {
         note(28.0, y - 4.0, "nothing is being listened for - switch Mode to Generate + measure");
@@ -812,7 +904,7 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
     snprintf(buffer, sizeof(buffer), "%u hit, %u missed, %u spurious",
              hits, (unsigned)atomic_load(&status->missed), (unsigned)atomic_load(&status->spurious));
     stat_at(28.0, y, "Detections", buffer, measuring || monitor);
-    y += 16.0;
+    y         += 16.0;
 
     // A NUMBER OR AN HONEST WAIT, never a figure that swings. Below the window length the reading is
     // dominated by whatever the scheduler last did rather than by any drift, so the panel shows the
@@ -824,7 +916,7 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
                  atomic_load(&status->driftSeconds), (double)MS_STATS_DRIFT_SECONDS);
     }
     stat(28.0, y, "Clock drift", buffer);
-    y += 26.0;
+    y         += 26.0;
 
     // notes §25
     bool   breakdownLive = measuring;
@@ -832,40 +924,40 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
     heading_at(20.0, y, monitor ? "LATENCY BREAKDOWN   -   NOT APPLICABLE WHILE MONITORING"
                : (hits > 0) && !measuring ? "LATENCY BREAKDOWN" MS_HELD_SUFFIX
                                           : "LATENCY BREAKDOWN", breakdownLive);
-    y += 20.0;
+    y         += 20.0;
 
-    double lead      = atomic_load(&status->scheduleLeadMs);
-    double roundTrip = atomic_load(&status->roundTripMeanMs);
-    double block     = atomic_load(&status->blockMs);
-    double inputPath = atomic_load(&status->inputPathMs);
-    double compensat = atomic_load(&status->compensationMs);
-    double total     = lead + roundTrip;
-    bool   haveTrip  = (hits > 0) && !monitor;
-    bool   haveInput = (inputPath > 0.0);
+    double lead          = atomic_load(&status->scheduleLeadMs);
+    double roundTrip     = atomic_load(&status->roundTripMeanMs);
+    double block         = atomic_load(&status->blockMs);
+    double inputPath     = atomic_load(&status->inputPathMs);
+    double compensat     = atomic_load(&status->compensationMs);
+    double total         = lead + roundTrip;
+    bool   haveTrip      = (hits > 0) && !monitor;
+    bool   haveInput     = (inputPath > 0.0);
 
     // The remainder, once every term that IS known has been taken out of the measured round trip.
-    double known     = block + (haveInput ? inputPath : 0.0);
-    double remainder = (roundTrip > known) ? (roundTrip - known) : 0.0;
+    double known         = block + (haveInput ? inputPath : 0.0);
+    double remainder     = (roundTrip > known) ? (roundTrip - known) : 0.0;
 
     term(28.0, y, 510.0, "Schedule lead", lead, total, !monitor, (tRgb){0.35, 0.55, 0.85},
          breakdownLive);
-    y += 15.0;
+    y         += 15.0;
     term(28.0, y, 510.0, "Host buffer", block, total, (block > 0.0) && !monitor,
          (tRgb){0.40, 0.65, 0.60}, breakdownLive);
-    y += 15.0;
+    y         += 15.0;
     term(28.0, y, 510.0, "Interface A/D", inputPath, total, haveInput && !monitor,
          (tRgb){0.55, 0.45, 0.80}, breakdownLive);
-    y += 15.0;
+    y         += 15.0;
     // notes §26
     term(28.0, y, 510.0, haveInput ? "Device MIDI to audio" : "Device + interface",
          remainder, total, haveTrip, (tRgb){0.85, 0.55, 0.30}, breakdownLive);
-    y += 19.0;
+    y         += 19.0;
 
     // notes §27
     snprintf(buffer, sizeof(buffer), "%.2f ms   =  %.2f lead + %.2f device", lead + remainder,
              lead, remainder);
     stat_at(28.0, y, "Musical delay", haveTrip ? buffer : "-", breakdownLive);
-    y += 16.0;
+    y         += 16.0;
 
     // notes §28
     if (compensat != 0.0) {
@@ -880,9 +972,15 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
     // notes §29
     gApplyMs   = remainder;
     gApplyLive = haveTrip && (remainder > 0.0);
-    gApplyBox  = (tRectangle){{372.0, y - 4.0}, {166.0, 18.0}};
+    gApplyBox  = (tRectangle){{
+                                  372.0, y - 4.0
+                              }, {
+                                  166.0, 18.0
+                              }
+    };
 
-    set_rgb_colour(gApplyLive ? (tRgb){0.22, 0.34, 0.30} : (tRgb){0.15, 0.15, 0.17});
+    set_rgb_colour(gApplyLive ? (tRgb){0.22, 0.34, 0.30}
+                                                         : (tRgb){0.15, 0.15, 0.17});
     render_rectangle(mainArea, gApplyBox);
 
     if (gApplyLive) {
@@ -890,9 +988,11 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
     } else {
         snprintf(buffer, sizeof(buffer), "Use measured  -");
     }
-    set_rgb_colour(gApplyLive ? (tRgb){0.86, 0.92, 0.88} : (tRgb)MS_HELD_CAPTION);
+    set_rgb_colour(gApplyLive ? (tRgb){0.86, 0.92, 0.88}
+                                                         : (tRgb)MS_HELD_CAPTION);
     render_text(mainArea, (tRectangle){{gApplyBox.coord.x + 8.0, gApplyBox.coord.y + 4.0},
-                                       {0.0, 11.0}}, buffer);
+                                       {0.0, 11.0}
+                }, buffer);
     y += 16.0;
 
     // notes §30
@@ -900,23 +1000,22 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
     stat_at(28.0, y, "Residual", haveTrip ? buffer : "-", breakdownLive);
 
     // notes §31
-    double       verdictY = y + 26.0;
-    double       graphY   = verdictY + 20.0;
-    double       graphH   = (MS_CANVAS_H - MS_GRAPH_CAPTION_H - MS_GRAPH_MARGIN_H) - graphY;
+    double       verdictY    = y + 26.0;
+    double       graphY      = verdictY + 20.0;
+    double       graphH      = (MS_CANVAS_H - MS_GRAPH_CAPTION_H - MS_GRAPH_MARGIN_H) - graphY;
 
     if (graphH < MS_GRAPH_MIN_H) {
         graphH = MS_GRAPH_MIN_H;
     } else if (graphH > MS_GRAPH_MAX_H) {
         graphH = MS_GRAPH_MAX_H;
     }
-
     // notes §32
     bool         verdictLive = measuring || monitor;
 
     set_rgb_colour(verdictLive ? (tRgb)MS_CAPTION_GREY : (tRgb)MS_HELD_CAPTION);
     render_text(mainArea, (tRectangle){{20.0, verdictY}, {0.0, 12.0}}, "TIMING QUALITY");
 
-    const char * verdict  = quality(jitter, hits);
+    const char * verdict     = quality(jitter, hits);
     char         verdictText[64];
 
     snprintf(verdictText, sizeof(verdictText), "%s%s", verdict, verdictLive ? "" : "   (held)");
@@ -934,6 +1033,12 @@ void ms_draw_frame(int pixelWidth, int pixelHeight) {
     render_text(mainArea, (tRectangle){{28.0, graphY + graphH + 4.0}, {0.0, 10.0}},
                 verdictLive ? "deviation from the mean round trip"
                             : "deviation from the mean round trip - frozen, nothing is being measured");
+
+    tip((tRectangle){{20.0, verdictY - 2.0}, {MS_CANVAS_W - 40.0, 18.0}}, "QUALITY", "TIMING QUALITY");
+    tip((tRectangle){{28.0, graphY}, {504.0, graphH + 14.0}}, "QUALITY", "Deviation");
+    // after the rows they stand on
+    tip(gClearBox, "BUTTON", "Clear these figures");
+    tip(gApplyBox, "BUTTON", "Use measured");
 
     // LAST, so it draws over everything - and the hover update goes here rather than in the click
     // path because the highlight has to follow the pointer while no button is down.
@@ -960,6 +1065,8 @@ static double step_value(double normalized, double stepMs) {
 
 bool ms_draw_click(double x, double y, tMsEditRequest * request) {
     request->which = eMsEditNone;
+    tooltip_pressed(true);     // a press hides the tip until the pointer moves off; no release is told of
+    tooltip_pressed(false);
 
     // A dialog is modal: every click is its own while it is up
     if (alert_dialog_active()) {
@@ -1035,7 +1142,6 @@ bool ms_draw_click(double x, double y, tMsEditRequest * request) {
         open_menu(eMsEditAudioSource, MS_AUDIO_SOURCES, row_value(1));
         return true;
     }
-
     // A MILLISECOND ON THE OUTER PAIR AND A TENTH ON THE INNER. The millisecond is what it takes to
     // reach a device's figure by hand; the tenth is what it takes to trim one, and trimming is the
     // common case now that "Use measured" does the travelling. See MS_STEP_FINE.

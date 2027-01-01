@@ -21,18 +21,18 @@ extern "C" {
 
 // The logical canvas. Every coordinate is in these units and scales to whatever surface the host
 // gives us, so the panel is the same shape at any window size.
-#define MS_CANVAS_W    (560.0)
+#define MS_CANVAS_W      (560.0)
 // notes §1
-#define MS_MENU_BAR_H  (20.0)     // the in-window menu bar, as the AllAlike plug-ins have
-#define MS_CANVAS_H    (850.0)
+#define MS_MENU_BAR_H    (20.0)   // the in-window menu bar, as the AllAlike plug-ins have
+#define MS_CANVAS_H      (850.0)
 
 // The trace's own geometry. MIN is what guarantees a crowded panel collides visibly instead of
 // drawing off the edge; MAX stops a short arrangement - clock-only with no source chosen and
 // nothing measured - handing a third of the panel to a scrolling line.
-#define MS_GRAPH_MIN_H       (70.0)
-#define MS_GRAPH_MAX_H       (150.0)
-#define MS_GRAPH_CAPTION_H   (14.0)
-#define MS_GRAPH_MARGIN_H    (14.0)
+#define MS_GRAPH_MIN_H        (70.0)
+#define MS_GRAPH_MAX_H        (150.0)
+#define MS_GRAPH_CAPTION_H    (14.0)
+#define MS_GRAPH_MARGIN_H     (14.0)
 
 // notes §2
 typedef enum {
@@ -77,10 +77,8 @@ static inline double ms_mode_normalized(tMsMode mode) {
 }
 
 static inline const char * ms_mode_label(tMsMode mode) {
-    static const char * names[eMsModeCount] = {
-        "Generate + measure", "Generate clock only", "MONITOR - listening, sending nothing"
-    };
-    int index = (int)mode;
+    static const char * names[eMsModeCount] = {"Generate + measure", "Generate clock only", "MONITOR - listening, sending nothing"};
+    int                 index               = (int)mode;
 
     return names[(index < 0) ? 0 : ((index >= (int)eMsModeCount) ? ((int)eMsModeCount - 1) : index)];
 }
@@ -94,11 +92,12 @@ bool ms_draw_click(double x, double y, tMsEditRequest * request);
 
 // Where the pointer is, in canvas coordinates, so an open drop-down can highlight under it.
 void ms_draw_set_mouse(double x, double y);
+bool ms_draw_key(void * user, int glfwKey, unsigned int codepoint, bool isRepeat); // ? turns the tooltips on and off
+void ms_draw_set_pointed(bool pointed);                                            // before each frame: the pointer is over this editor
 bool ms_draw_menu_active(void);
 
 // The host's current values, so the panel draws what the host believes rather than its own idea.
-void ms_draw_set_values(double midiDest, double audioSource, double compensate, double mode,
-                        double clockSource);
+void ms_draw_set_values(double midiDest, double audioSource, double compensate, double mode, double clockSource);
 
 #ifdef __cplusplus
 }
