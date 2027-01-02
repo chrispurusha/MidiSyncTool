@@ -6,7 +6,6 @@ Built-but-unchecked work goes in to-test.md.
 
 SynthLib fix to pick up (2026-10-08)
 
-- SynthLib's device.c ignored the first channel on OUTPUT (every stream landed on device channels 1-2), fixed in GenBridge's SynthLib checkout - once it is pushed, pull it here: tools/mstDriver.cpp opens its output at outFirst, so any run with outFirst > 0 until now played on 1-2, and measurements taken that way should be rechecked
 
 Open decisions (see Docs/design.md)
 
@@ -48,6 +47,6 @@ Build
 - Detector division is MST_DETECT_DIV until there is a panel; it should be derived from the pattern or chosen by the user
 - CALIBRATE button on the panel: run the note probe and seed the compensation from what it measures - the applying half exists now ("Use measured", 2026-09-03), the RUNNING half does not
 - Audio loopback to separate the interface's A/D from the device, so the breakdown's last row can be called device latency honestly
-- DONE 2026-09-09: msDevice, msRing and msAppStubs are gone, replaced by SynthLib/audio/device.c, SynthLib/audio/ring.c and SynthLib/plugin/pluginStubs.c; and 2026-09-11 msEditor.mm, replaced by SynthLib's shared editor window. and the same day the panel view: msView.m/gbView.m (91% alike) became SynthLib/plugin/synthlibPanelView.m, driven by a tSynthLibPanel in msPlugin.c
 - Drift needs a long window to mean anything: tick quantisation alone moves it hundreds of ppm over a few seconds. Say so on the display rather than showing a figure that swings
 - Undo and redo (owner 2026-12-14: every app and plug-in needs them): settings changed in the app and the plug-in, through SynthLib's shared stack when built (SynthLib `TODO.md`); G2Alike's `undo.c` is the model
+- Measurements taken with `tools/mstDriver` and outFirst above 0 before September 2026 played on channels 1-2 instead: retake any that still matter
